@@ -11,14 +11,22 @@ export async function loadSound() {
     const b = ctx.createBuffer(1, Math.round(sec * rate), rate), d = b.getChannelData(0); fn(d);
     let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); for (let i = 0; i < d.length; i++) d[i] *= 0.9 / top; return b;
   };
-  // エンジン: 基本50Hz、1秒でつながる
-  const engine = (weights) => make(1, (d) => {
-    const n = d.length, wave = new Float32Array(2048);
-    weights.forEach(([h, a]) => { const ph = h * h * 1.7; for (let i = 0; i < 2048; i++) wave[i] += a * Math.sin((i / 2048) * Math.PI * 2 * h + ph); });
-    for (let i = 0; i < n; i++) { const p = ((i * 25) / n) % 1; d[i] = Math.tanh(wave[(p * 2048) | 0] * 1.4) * (1 + 0.1 * Math.sin((i / n) * Math.PI * 2 * 12.0)); }
+  // エンジン: 6気筒を毎分6000回転で回した1秒。爆発を1回ずつ、排気管の響きと一緒に並べる
+  const engine = (tones, hiss, sharp) => make(1, (d) => {
+    const n = d.length, cyl = [1, 0.82, 0.95, 0.78, 1.04, 0.88]; let r = 0;
+    const len = Math.round(rate * 0.022), hit = tones.map(([f, a, decay]) => { const w = new Float32Array(len); for (let i = 0; i < len; i++) w[i] = a * Math.sin((i / rate) * Math.PI * 2 * f) * Math.exp(-i / rate * decay); return w; });
+    for (let k = 0; k < 300; k++) {
+      const at = Math.round(((k + (Math.random() - 0.5) * 0.035) / 300) * n), amp = cyl[k % 6] * (0.93 + Math.random() * 0.14); r = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / rate; r += (Math.random() * 2 - 1 - r) * 0.5; let v = r * hiss * Math.exp(-t * 420); for (const w of hit) v += w[i];
+        d[(at + i + n) % n] += amp * v * Math.min(1, t * 6000);
+      }
+    }
+    for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] * sharp);
   });
-  const low = engine([[1, 0.35], [2, 1], [3, 0.4], [4, 0.75], [6, 0.45], [8, 0.2]]); await rest();
-  const high = engine([[2, 0.5], [4, 0.8], [6, 0.8], [8, 0.6], [10, 0.45], [12, 0.4], [16, 0.25], [20, 0.18]]); await rest();
+  const low = engine([[150, 1, 130], [310, 0.9, 170], [620, 0.5, 260]], 0.35, 0.9); await rest();
+  const high = engine([[600, 0.7, 260], [1250, 0.8, 340], [2300, 0.6, 460], [3700, 0.35, 600]], 0.9, 1.5); await rest();
+  const pop = make(0.35, (d) => { let a = 0; for (let i = 0; i < d.length; i++) { const t = i / rate; a += (Math.random() * 2 - 1 - a) * 0.3; d[i] = a * Math.exp(-t * 26) + 0.5 * Math.sin(t * 6.283 * 95) * Math.exp(-t * 22); } });
   const noise = (tone) => make(2, (d) => {
     let a = 0, n = d.length; for (let i = 0; i < n; i++) { a += (Math.random() * 2 - 1 - a) * tone; d[i] = a; }
     const f = Math.round(n * 0.1); for (let i = 0; i < f; i++) d[i] = d[i] * (i / f) + d[n - f + i] * (1 - i / f); // つなぎ目をならす
@@ -34,8 +42,9 @@ export async function loadSound() {
     if (freq) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq; src.connect(f).connect(g); } else src.connect(g);
     g.connect(out); src.start(); return { g: g.gain, r: src.playbackRate };
   };
-  const L = { low: loop(low, 1800), high: loop(high), tyre: loop(rough, 2600), sq: loop(squeal), wind: loop(wind), stone: loop(rough, 900) };
+  const L = { low: loop(low, 2400), high: loop(high), tyre: loop(rough, 2600), sq: loop(squeal), wind: loop(wind), stone: loop(rough, 900) };
   const to = (p, v, t) => p.setTargetAtTime(v, ctx.currentTime, t);
+  const crack = (v) => { const a = ctx.createBufferSource(), g = ctx.createGain(); a.buffer = pop; a.playbackRate.value = 0.85 + Math.random() * 0.4; g.gain.value = v; a.connect(g).connect(out); a.start(); }; // 変速や踏み込みの破裂音
   let gear = 0, roar = 0, shift = 0, before = '';
 
   return {
@@ -45,17 +54,17 @@ export async function loadSound() {
     hush(t = 0.4) { to(out.gain, 0, t); },
     update(car, dt) {
       const kmh = car.v * 3.6, gas = car.phase === 'gas', brake = car.phase === 'brake';
-      if (gas && before !== 'gas') { roar = 1; gear = 0; while (gear < GEARS.length - 1 && kmh > GEARS[gear + 1]) gear++; }
+      if (gas && before !== 'gas') { roar = 1; crack(0.5); gear = 0; while (gear < GEARS.length - 1 && kmh > GEARS[gear + 1]) gear++; }
       before = car.phase;
       roar = Math.max(0, roar - dt * 1.4); shift = Math.max(0, shift - dt);
-      if (!brake && gear < GEARS.length - 1 && kmh > GEARS[gear + 1]) { gear++; shift = 0.09; }
-      // 段が上がるたびに、音の高さも少しずつ上がる
-      const from = GEARS[gear], up = GEARS[gear + 1] || 310, f = Math.min(1, Math.max(0, (kmh - from) / (up - from)));
-      const pitch = 2.5 * 2 ** ((gear * 1.7) / 12) * (gear ? 0.8 + 0.36 * f : 0.62 + 0.54 * f);
+      if (!brake && gear < GEARS.length - 1 && kmh > GEARS[gear + 1]) { gear++; shift = 0.075; crack(0.32); }
+      // 回転数。段が変わると落ちて、また伸びる。段ごとに少しずつ高くなる
+      const from = GEARS[gear], up = GEARS[gear + 1] || 312, f = Math.min(1, Math.max(0, (kmh - from) / (up - from)));
+      const pitch = 1.32 * 2 ** ((gear * 0.75) / 12) * (gear ? 0.78 + 0.3 * f : 0.6 + 0.48 * f) * (shift > 0 ? 0.93 : 1);
       const on = brake || car.stuck ? 0 : car.phase === 'gas' ? car.throttle : 0.7;
       const cut = shift > 0 ? 0.35 : 1, quick = brake ? 0.018 : 0.02;
       to(L.low.r, pitch, 0.02); to(L.high.r, pitch, 0.02);
-      to(L.low.g, on * cut * (0.4 + 0.25 * roar), quick); to(L.high.g, on * cut * (0.2 + 0.3 * roar + 0.12 * f), quick);
+      to(L.low.g, on * cut * (0.5 + 0.2 * roar), quick); to(L.high.g, on * cut * (0.26 + 0.22 * roar + 0.16 * f), quick);
       const side = Math.min(1, Math.abs(car.across) / 10), roll = Math.min(1, car.v / 40);
       to(L.tyre.g, (brake ? 0.22 + 0.3 * Math.max(car.brake, side) : 0.03) * roll, 0.04); to(L.tyre.r, 0.7 + car.v / 70, 0.05);
       to(L.sq.g, car.off > 0 ? 0 : Math.min(0.2, Math.max(0, car.slide - 0.02) * 0.8 + (brake ? 0.05 * Math.max(0, car.brake * side) : 0)) * (gas ? 0.5 : 1), 0.05); to(L.sq.r, 0.8 + 0.25 * side, 0.08);

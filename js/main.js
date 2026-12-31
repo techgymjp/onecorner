@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { buildTrack } from './track.js';
 import { createCar, stepCar } from './physics.js';
 import { createScene } from './scene.js';
+import { loadArt } from './art.js';
 import { loadSound } from './sound.js';
 import { createInput } from './input.js';
 import { loadBest, saveBest, record, ghostAt } from './ghost.js';
@@ -37,7 +38,8 @@ speak();
 const track = buildTrack(), canvas = $('stage');
 let view, sound;
 try {
-  view = createScene(canvas, track, touch);
+  const [art, made] = await Promise.all([loadArt((f) => $('start').style.setProperty('--done', `${Math.round(f * 100)}%`)), loadSound()]);
+  view = createScene(canvas, track, touch, art); sound = made;
   view.warmUp();
 } catch (e) {
   console.error(e); $('fail').hidden = false; $('fail').textContent = T.fail; throw e;
@@ -49,7 +51,7 @@ const screen = (name) => { document.body.dataset.screen = name; };
 const pose = () => ({ x: car.x, y: car.y, a: car.a });
 
 // 題名の後ろに置く、止まった1枚
-function still(wide = innerWidth < innerHeight ? { turn: 0.42, back: 14, up: 5, fov: 62, tilt: -0.5 } : { turn: 0.6, back: 10.5, up: 3, fov: 44, tilt: 1.7 }) {
+function still(wide = innerWidth < innerHeight ? { turn: 0.42, back: 12.5, up: 4.2, fov: 60, tilt: -0.6 } : { turn: 0.6, back: 9, up: 2.4, fov: 46, tilt: 1.5 }) {
   car = createCar(track); const p = track.at(track.corner.start + 18, -1.5);
   Object.assign(car, { x: p.x, y: p.y, a: p.a + 0.06, s: track.corner.start + 18, across: 8, v: 30, throttle: 0 });
   const g = track.at(track.corner.start + 27, 0.6); view.reset(); view.draw(pose(), car, { ...g, a: g.a + 0.05, s: track.corner.start + 27 }, 0, wide);
@@ -132,6 +134,5 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
 still();
-sound = await loadSound();
 $('start').disabled = false;
 if (new URLSearchParams(location.search).has('debug')) window.game = { get car() { return car; }, get best() { return best; }, get mode() { return mode; }, still, track, view, sound };

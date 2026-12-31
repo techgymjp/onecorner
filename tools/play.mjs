@@ -7,7 +7,7 @@ const dir = process.argv[2] || '.', scene = process.argv[3] || 'first', port = 8
 let server, url = process.argv[4];
 if (!url) { server = spawn('python3', ['-m', 'http.server', String(port)], { stdio: 'ignore' }); url = `http://127.0.0.1:${port}/`; await wait(700); }
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: 'ja-JP' }), page = await ctx.newPage();
+const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1, locale: 'ja-JP' }), page = await ctx.newPage();
 const { drive, search } = await import('./driver.mjs'), top = search({}, undefined, { rounds: 500 });
 if (scene === 'ghost') { // 手本の走りを「昨日の自分」として入れておく
   const { record } = await import('../js/ghost.js'); const { CONFIG } = await import('../js/config.js');

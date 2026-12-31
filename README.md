@@ -19,7 +19,8 @@
 | `npm run balance` | 突っ込んだ走りと待った走りの差を、細かく測る |
 | `node tools/play.mjs <保存先> first` / `ghost` | 画面を自動で操作して撮る（Playwright が必要） |
 | `node tools/pages.mjs <保存先> --ogp` | 20か国語の表示を確かめ、紹介画像を作り直す |
+| `python3 tools/assets.py <作業フォルダ>` | 写真素材を取り寄せて作り直す（numpy と Pillow が必要） |
 
 組み立て作業は不要で、`main` に置いたものがそのまま GitHub Pages で動きます。
 
-外部の部品: three.js（MIT）、Shippori Mincho B1、Barlow Condensed（OFL）。
+外部の部品: three.js（MIT）、Shippori Mincho B1、Barlow Condensed（OFL）。空・路面・砂利・芝・木の写真は Poly Haven と ambientCG（CC0、`img/tex/CREDITS.txt`）。車は独自の形です。

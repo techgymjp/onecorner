@@ -32,9 +32,9 @@ await pc.click('#openHow'); await pc.screenshot({ path: `${dir}/201-pc-how.png` 
 if (process.argv.includes('--ogp')) {
   const og = await browser.newPage({ viewport: { width: 1200, height: 630 }, locale: 'ja-JP' });
   await og.goto(url + '?debug'); await og.waitForSelector('#start:enabled');
-  await og.evaluate(() => { window.game.still({ turn: 0.6, back: 9.5, up: 2.7, fov: 44, tilt: 1.9 }); document.querySelectorAll('nav,#lang').forEach((e) => e.remove());
+  await og.evaluate(() => { window.game.still({ turn: 0.6, back: 7.6, up: 2, fov: 46, tilt: 1.6 }); document.querySelectorAll('nav,#lang').forEach((e) => e.remove());
     const h = document.querySelector('h1'), t = document.querySelector('#title'); t.style.cssText = 'align-items:flex-start;padding:34px 60px'; h.style.cssText = 'margin:0;font-size:136px;text-align:left;line-height:1.1';
-    const p = document.createElement('p'); p.textContent = 'One Corner'; p.style.cssText = 'margin:4px 0 auto 8px;font:700 40px/1.2 system-ui'; t.append(p); });
+    const p = document.createElement('p'); p.textContent = 'One Corner'; p.style.cssText = 'margin:4px 0 auto 8px;font:700 40px/1.2 system-ui;color:#fff;text-shadow:0 2px 14px #0b1c3880'; t.append(p); });
   await og.screenshot({ path: 'img/ogp.png' });
   const ic = await browser.newPage({ viewport: { width: 180, height: 180 } });
   await ic.goto(url + 'img/icon.svg'); await ic.screenshot({ path: 'img/icon-180.png' });
