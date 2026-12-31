@@ -1,0 +1,25 @@
+# 神のコーナー / One Corner
+
+曲がるのは、たった1つのコーナー。架空のコースを指1本で走る、縦画面の3Dゲームです。
+
+遊ぶ: https://techgymjp.github.io/onecorner/
+
+## いま入っているもの（段階1）
+
+コーナー1つ、直線1本、車1台、昨日の自分。20か国語、結果のシェア。
+
+## 数字を変える
+
+コースと車の数字は、すべて `js/config.js` にあります。走りに関わる数字を変えたら `version` を1つ増やしてください（古い条件の記録と競わないため）。
+
+| 命令 | 内容 |
+|---|---|
+| `npm start` | 手元で動かす（http://localhost:8080） |
+| `npm test` | 遊びの土台が崩れていないかを見る |
+| `npm run balance` | 突っ込んだ走りと待った走りの差を、細かく測る |
+| `node tools/play.mjs <保存先> first` / `ghost` | 画面を自動で操作して撮る（Playwright が必要） |
+| `node tools/pages.mjs <保存先> --ogp` | 20か国語の表示を確かめ、紹介画像を作り直す |
+
+組み立て作業は不要で、`main` に置いたものがそのまま GitHub Pages で動きます。
+
+外部の部品: three.js（MIT）、Shippori Mincho B1、Barlow Condensed（OFL）。
