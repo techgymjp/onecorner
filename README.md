@@ -50,7 +50,7 @@
    - APK: https://github.com/techgymjp/onecorner/releases/latest/download/one-corner.apk
 2. Secrets に署名の鍵（`ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`）があれば、Google Play 用の AAB も作る（Artifact の `one-corner-release-aab`）
 
-AdMob の ID が決まったら入れる所: アプリ ID は `android/app/src/main/res/values/strings.xml` の `admob_app_id`（いまはテスト用）、広告ユニット ID は `js/ads.js` の `UNITS.production`（いまは空。空の種類は本番では出ない）。
+AdMob の ID: アプリ ID は `android/app/src/main/res/values/strings.xml` の `admob_app_id`、広告ユニット ID は `js/ads.js` の `UNITS.production`（空の種類は本番では出ない）。
 
 ## ライセンス
 

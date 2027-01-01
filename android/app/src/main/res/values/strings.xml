@@ -5,6 +5,6 @@
     <string name="title_activity_main">One Corner</string>
     <string name="package_name">jp.techgym.onecorner</string>
     <string name="custom_url_scheme">jp.techgym.onecorner</string>
-    <!-- AdMob のアプリ ID。いまは Google 公式のテスト用。「コーナーの神」の ID（ca-app-pub-…~…）が決まったら差し替える -->
-    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <!-- AdMob のアプリ ID（「コーナーの神」Android） -->
+    <string name="admob_app_id">ca-app-pub-6411535997477460~3978226573</string>
 </resources>
