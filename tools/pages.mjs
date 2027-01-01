@@ -16,22 +16,23 @@ const phone = await browser.newPage({ viewport: { width: 360, height: 640 }, has
 await phone.goto(url + '?debug'); await phone.waitForSelector('#start:enabled');
 for (const k of Object.keys(TEXT)) {
   await phone.evaluate(() => { document.body.dataset.screen = 'title'; }); await phone.selectOption('#lang', k);
-  for (const s of ['title', 'how', 'ready', 'result', 'total']) {
+  for (const s of ['title', 'how', 'stages', 'ready', 'result', 'total']) {
     await phone.evaluate((s) => window.game.demo(s), s);
     const over = await phone.evaluate(() => [...document.querySelectorAll('.screen *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -0.5 || r.right > innerWidth + 0.5 || (e.tagName !== 'SELECT' && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')); }).map((e) => e.id || e.tagName));
     if (over.length) bad.push(`${k} ${s} はみ出し ${over}`);
     if (s === 'title') { const hit = await phone.evaluate(() => document.querySelector('h1').getBoundingClientRect().bottom > document.querySelector('#start').getBoundingClientRect().top); if (hit) bad.push(k + ' 題名とボタンが重なる'); }
     if (s === 'how' && /mouse|マウス|ratón|滑鼠|Maus/.test(await phone.textContent('#how'))) bad.push(k + ' スマホにPCの操作が出ている');
     if (s === 'result' && await phone.evaluate(() => document.querySelector('#map').clientHeight < 150)) bad.push(k + ' 図が小さすぎる');
-    if (s === 'result' || s === 'total') { const low = await phone.evaluate((s) => document.querySelector(`#${s} .toTitle`).getBoundingClientRect().bottom > innerHeight || document.querySelector(`#${s} .score`).getBoundingClientRect().top < 0, s); if (low) bad.push(k + ' 結果がはみ出す'); }
-    if (s === 'how' || s === 'total' || s === 'result' || (s === 'title' && ['ja', 'en', 'de', 'ta', 'ur', 'ar'].includes(k))) await phone.screenshot({ path: `${dir}/${s === 'how' ? 100 + Object.keys(TEXT).indexOf(k) : s === 'total' ? 300 + Object.keys(TEXT).indexOf(k) : s === 'result' ? 400 + Object.keys(TEXT).indexOf(k) : Object.keys(TEXT).indexOf(k)}-${k}-${s}.png` });
+    if (s === 'result' || s === 'total' || s === 'stages') { const low = await phone.evaluate((s) => document.querySelector(s === 'total' ? '#toStages' : `#${s} .toTitle`).getBoundingClientRect().bottom > innerHeight, s); if (low) bad.push(k + ' 結果がはみ出す'); }
+    if (s !== 'title' || ['ja', 'en', 'de', 'ta', 'ur', 'ar'].includes(k)) await phone.screenshot({ path: `${dir}/${100 * ['title', 'how', 'stages', 'ready', 'result', 'total'].indexOf(s) + Object.keys(TEXT).indexOf(k)}-${k}-${s}.png` });
+    if (s === 'total' && await phone.evaluate(() => { const e = document.querySelector('#runs li:last-child b').getBoundingClientRect(), c = document.querySelector('.card').getBoundingClientRect(); return e.bottom > c.bottom; })) bad.push(k + ' 6つの記録が見えない');
   }
 }
 const pc = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'ja-JP' });
-await pc.goto(url); await pc.waitForSelector('#start:enabled'); await pc.screenshot({ path: `${dir}/200-pc.png` });
-const wide = await browser.newPage({ viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true, locale: 'ja-JP' }); await wide.goto(url + '?debug'); await wide.waitForSelector('#start:enabled'); await wide.screenshot({ path: `${dir}/202-landscape.png` });
-for (const s of ['result', 'total']) { await wide.evaluate((s) => window.game.demo(s), s); await wide.screenshot({ path: `${dir}/${s === 'total' ? 204 : 203}-landscape-${s}.png` }); if (await wide.evaluate((s) => [...document.querySelectorAll(`#${s} *`)].some((e) => { const r = e.getBoundingClientRect(); return r.width && (r.bottom > innerHeight + 1 || r.top < -1); }), s)) bad.push('横画面 はみ出し ' + s); }
-await pc.click('#openHow'); await pc.screenshot({ path: `${dir}/201-pc-how.png` }); if (!/マウス/.test(await pc.textContent('#how'))) bad.push('PCの操作がない');
+await pc.goto(url); await pc.waitForSelector('#start:enabled'); await pc.screenshot({ path: `${dir}/900-pc.png` });
+const wide = await browser.newPage({ viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true, locale: 'ja-JP' }); await wide.goto(url + '?debug'); await wide.waitForSelector('#start:enabled'); await wide.screenshot({ path: `${dir}/902-landscape.png` });
+for (const s of ['result', 'total']) { await wide.evaluate((s) => window.game.demo(s), s); await wide.screenshot({ path: `${dir}/${s === 'total' ? 904 : 903}-landscape-${s}.png` }); if (await wide.evaluate((s) => [...document.querySelectorAll(`#${s} *`)].some((e) => { const r = e.getBoundingClientRect(); return r.width && (r.bottom > innerHeight + 1 || r.top < -1); }), s)) bad.push('横画面 はみ出し ' + s); }
+await pc.click('#openHow'); await pc.screenshot({ path: `${dir}/901-pc-how.png` }); if (!/マウス/.test(await pc.textContent('#how'))) bad.push('PCの操作がない');
 if (process.argv.includes('--ogp')) {
   const og = await browser.newPage({ viewport: { width: 1200, height: 630 }, locale: 'ja-JP' });
   await og.goto(url + '?debug'); await og.waitForSelector('#start:enabled');

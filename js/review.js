@@ -33,7 +33,7 @@ function letGo(from, track) {
 }
 // 早く離した時に「もう少し待っていたら」を作る。内側に寄せたまま、力を抜いて待つ
 function waitOn(last, track, until) {
-  const car = { ...last.car }, out = [], { c, hold } = last.car.rule, grip = c.grip * hold(track.corner.start + 50, 0, last.car.a), safe = Math.sqrt(grip * track.config.entryRadius), b0 = last.input?.brake ?? 0; let t = 0;
+  const car = { ...last.car }, out = [], { c, hold } = last.car.rule, grip = c.grip * hold(track.corner.start + 50, 0, last.car.a), safe = Math.sqrt(grip * track.tightRadius), b0 = last.input?.brake ?? 0; let t = 0;
   for (let i = 0; i < 900 && car.s < until && !car.stuck; i++) {
     const ts = car.s + Math.max(12, car.v * 0.6), p = track.at(ts, track.halfWidth(ts) - 1.6), dx = p.x - car.x, dy = p.y - car.y;
     const bend = Math.min(2 * Math.sin(wrap(Math.atan2(dy, dx) - car.a)) / Math.hypot(dx, dy), (1.05 * grip) / (car.v * car.v));

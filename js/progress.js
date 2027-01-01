@@ -1,6 +1,6 @@
 // 段と、6つの天気を続けて走る1回のゲーム。いちばん速い1回ではなく、同じ走りを続けられる人がいちばん上に立つ
 import { CONFIG } from './config.js';
-const R = CONFIG.rank, SKIES = Object.keys(CONFIG.weather), CARS = Object.keys(CONFIG.cars), V = CONFIG.version, KEY = `onecorner.rank.v${V}`, TOTAL = (car) => `onecorner.total.v${V}.${car}`;
+const R = CONFIG.rank, SKIES = Object.keys(CONFIG.weather), CARS = Object.keys(CONFIG.cars), V = CONFIG.version, KEY = `onecorner.rank.v${V}`, TOTAL = (stage, car) => `onecorner.total.v${V}.${stage}.${car}`, CLEAR = `onecorner.clear.v${V}`;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 残せない端末でも遊べる */ } };
 
@@ -11,8 +11,14 @@ export function makeSeries(rand = Math.random) {
 }
 // 砂利で止まった回は、決まった秒数にする
 export const totalOf = (runs) => Math.round(runs.reduce((a, t) => a + (t || CONFIG.series.gravel), 0) * 1000) / 1000;
-export const loadTotal = (car) => { const t = read(TOTAL(car)); return t > 0 ? t : null; };
-export const saveTotal = (car, t) => keep(TOTAL(car), t);
+export const loadTotal = (stage, car) => { const t = read(TOTAL(stage, car)); return t > 0 ? t : null; };
+export const saveTotal = (stage, car, t) => keep(TOTAL(stage, car), t);
+export const bestTotal = (stage) => { const all = CARS.map((c) => loadTotal(stage, c)).filter(Boolean); return all.length ? Math.min(...all) : null; };
+// クリアしたステージの名前。1つ前をクリアすると、次が開く
+export const loadClear = () => { const c = read(CLEAR); return Array.isArray(c) ? c : []; };
+export const saveClear = (c) => keep(CLEAR, c);
+export const isOpen = (i, done) => i === 0 || done.includes(CONFIG.stages[i - 1].id) || done.includes(CONFIG.stages[i].id);
+export const isClear = (runs) => runs.filter(Boolean).length >= Math.min(CONFIG.series.clear, runs.length);
 
 const good = (r) => r && r.rank >= 0 && r.rank <= 6 && Array.isArray(r.run);
 export function loadRank() {

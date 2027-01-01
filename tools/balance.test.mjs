@@ -3,10 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../js/config.js';
 import { engineAccel } from '../js/physics.js';
+import { buildTrack } from '../js/track.js';
 import { track, drive, search, timeAt } from './driver.mjs';
 import { makeRule, createCar, stepCar } from '../js/physics.js';
 import { MODELS, MODEL_VERSION } from '../js/models.js';
-import { climb, inARow, makeSeries, totalOf } from '../js/progress.js';
+import { climb, inARow, makeSeries, totalOf, isClear, isOpen } from '../js/progress.js';
 import { createLog, watch, judgeNow } from '../js/review.js';
 const C = track.corner, best = [1, 2, 3].map((seed) => search({}, undefined, { seed, rounds: 1200 })).sort((a, b) => a.time - b.time)[0];
 
@@ -46,10 +47,10 @@ test('一言どおりに離す場所を直すと、必ず速くなる', () => {
 });
 
 // 条件と手本
-const every = Object.keys(CONFIG.weather).flatMap((w) => Object.keys(CONFIG.cars).map((c) => [w, c]));
-test('手本は、どの天気と車でも砂利に出ず、ブレーキ1回で完走する', () => {
+const roads = CONFIG.stages.map(buildTrack), every = roads.flatMap((r) => Object.keys(CONFIG.weather).flatMap((w) => Object.keys(CONFIG.cars).map((c) => [r, w, c])));
+test('手本は、どのステージと天気と車でも砂利に出ず、ブレーキ1回で完走する', () => {
   assert.equal(MODEL_VERSION, CONFIG.version); assert.equal(Object.keys(MODELS).length, every.length);
-  for (const [w, c] of every) { const r = drive(MODELS[`${w}-${c}`], { rule: makeRule(track, w, c) }); assert.equal(r.car.outcome, 'finish', w + c); assert.ok(!r.car.again && !r.car.strayed, w + c); }
+  for (const [road, w, c] of every) { const rule = makeRule(road, w, c), r = drive(MODELS[rule.key], { track: road, rule }); assert.equal(r.car.outcome, 'finish', rule.key); assert.ok(!r.car.again && !r.car.strayed, rule.key); }
 });
 test('条件で、走りが変わる', () => {
   const t = (w, c) => drive(MODELS[`${w}-${c}`], { rule: makeRule(track, w, c) }).time;
@@ -79,4 +80,19 @@ test('1回のゲーム: 6つの天気を1度ずつ。車と順番は毎回変わ
   const cars = new Set(), orders = new Set();
   for (let i = 0; i < 200; i++) { const s = makeSeries(); assert.deepEqual([...s.order].sort(), Object.keys(CONFIG.weather).sort()); cars.add(s.car); orders.add(s.order.join()); }
   assert.equal(cars.size, 4); assert.ok(orders.size > 50); assert.equal(totalOf([22.1, 0, 23.2]), 85.3);
+});
+
+// ステージ
+for (const road of roads.slice(1)) test(`ステージ ${road.id}: 触れなければ砂利。早すぎても砂利。一言どおりに直すと速くなる`, () => {
+  const rule = makeRule(road), m = MODELS[rule.key], go = (p, o) => drive(p, { track: road, rule, ...o }), base = { ...m, letGo: undefined };
+  assert.equal(go({ ...m, brakeAt: 1e9 }).car.outcome, 'gravel'); assert.equal(go({ ...base, letGo: m.push - 20 }).car.outcome, 'gravel');
+  let told = 0; for (const d of [-8, -4, 8, 14, 22]) { const notes = createLog(), p = { ...base, letGo: m.push + d }, r = go(p, { watch, notes }), v = judgeNow(notes, r.car, road); if (!v.meters) continue; told++; assert.ok(go({ ...p, letGo: v.target }).time < r.time, `${d} ${JSON.stringify(v)}`); }
+  assert.ok(told >= 3, `一言 ${told}回`);
+});
+test('ステージ: 道が自分と重ならない', () => {
+  for (const r of roads) for (let a = 0; a < r.finish; a += 8) for (let b = a + 90; b < r.finish; b += 8) { const p = r.at(a), q = r.at(b); assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 30, `${r.id} ${a} ${b}`); }
+});
+test('ステージ: 1つ前をクリアすると開く。6回のうち4回の完走でクリア', () => {
+  assert.ok(isOpen(0, [])); assert.ok(!isOpen(1, [])); assert.ok(isOpen(1, ['open'])); assert.ok(!isOpen(2, ['open']));
+  assert.ok(isClear([22, 0, 22, 22, 0, 22])); assert.ok(!isClear([22, 0, 22, 0, 0, 22]));
 });

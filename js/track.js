@@ -6,10 +6,14 @@ const DS = 0.5;
 const rad = (d) => (d * Math.PI) / 180;
 const smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
-export function buildTrack(c = CONFIG.track) {
+export function buildTrack(stage = CONFIG.stages[0]) {
+  const c = { ...CONFIG.track, ...stage }, kink = c.kinkRadius ? -1 / c.kinkRadius : 0;
   const k1 = 1 / c.entryRadius, k2 = 1 / c.exitRadius;
   const parts = [
     [c.approach, 0, 0],
+    [kink ? c.kinkEase : 0, 0, kink],
+    [kink ? rad(c.kinkAngle) * c.kinkRadius : 0, kink, kink],
+    [kink ? c.kinkEase : 0, kink, 0],
     [c.entryEase, 0, k1],
     [rad(c.entryAngle) * c.entryRadius, k1, k1],
     [c.openEase, k1, k2],
@@ -41,7 +45,7 @@ export function buildTrack(c = CONFIG.track) {
     a += k * DS;
   }
 
-  const corner = { start: ends[0], tightEnd: ends[2], openEnd: ends[3], end: ends[5] };
+  const corner = { enter: ends[0], start: ends[3], tightEnd: c.tightLast ? ends[7] : ends[5], openEnd: c.tightLast ? ends[7] : ends[6], end: ends[8] }; // enter=最初に曲がり始める所、start=左へ曲がり始める所
   const at = (s, n = 0) => {
     const f = Math.min(count - 1.001, Math.max(0, s / DS)), i = Math.floor(f), t = f - i;
     const ang = A[i] + (A[i + 1] - A[i]) * t;
@@ -68,5 +72,9 @@ export function buildTrack(c = CONFIG.track) {
     return { s, n: -(px - p.x) * Math.sin(p.a) + (py - p.y) * Math.cos(p.a), a: p.a };
   };
 
-  return { total, finish: ends[5] + c.straight, corner, curvature, at, halfWidth, locate, config: c };
+  // 丘の高さ。左（出口の方）へ行くほど上がり、直線の途中からゆるく下る。下りのステージは、曲がりながら下る
+  const hill = c.down ? (x) => -c.down * smooth((-x - 2) / 190) : (x) => 6.5 * smooth((-x - 45) / 150) - 9 * smooth((-x - 260) / 900);
+  // 坂で前へ引かれる力。下りのステージだけ
+  const pull = c.down ? (px, a) => -9.8 * ((hill(px + Math.cos(a)) - hill(px - Math.cos(a))) / 2) : () => 0;
+  return { id: c.id, hill, pull, tightRadius: Math.min(c.entryRadius, c.exitRadius), total, finish: ends[8] + c.straight, corner, curvature, at, halfWidth, locate, config: c };
 }

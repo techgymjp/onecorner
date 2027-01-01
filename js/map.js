@@ -4,7 +4,7 @@ const MINE = '#ff6a3c', PAST = '#7fe3f5';
 export function drawMap(canvas, track, { mine, past, push, pastPush, target }) {
   const W = canvas.clientWidth, H = canvas.clientHeight, k = Math.min(3, devicePixelRatio || 1); if (!W || !H) return;
   canvas.width = W * k; canvas.height = H * k; const g = canvas.getContext('2d'); g.scale(k, k); g.lineJoin = g.lineCap = 'round';
-  const C = track.corner, from = C.start - 22, to = C.end + 22, all = [];
+  const C = track.corner, from = C.enter - 22, to = C.end + 22, all = [];
   for (let s = from; s <= to; s += 4) for (const e of [-1, 1]) { const p = track.at(s, e * (track.halfWidth(s) + 5)); all.push([p.x, p.y]); }
   const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const z = Math.min((W - 20) / (x1 - x0), (H - 34) / (y1 - y0)), ox = W / 2 - ((x0 + x1) / 2) * z, oy = (H + 12) / 2 + ((y0 + y1) / 2) * z;
@@ -39,4 +39,15 @@ export function drawMap(canvas, track, { mine, past, push, pastPush, target }) {
   const both = past && pastPush && push, mineLeft = both && near(mine, push)[0] < near(past, pastPush)[0];
   if (past && pastPush) flag(past, pastPush, PAST, both && !mineLeft);
   if (push) flag(mine, push, MINE, mineLeft);
+}
+
+// ステージの一覧に出す、コーナーの形だけの図
+export function drawShape(canvas, track, color) {
+  const W = canvas.clientWidth, H = canvas.clientHeight, k = Math.min(3, devicePixelRatio || 1); if (!W || !H) return;
+  canvas.width = W * k; canvas.height = H * k; const g = canvas.getContext('2d'), C = track.corner, pts = []; g.scale(k, k);
+  for (let s = C.enter - 45; s <= C.end + 45; s += 3) { const p = track.at(s); pts.push([p.x, p.y]); }
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), z = Math.min((W - 24) / (x1 - x0), (H - 20) / (y1 - y0));
+  const at = ([x, y]) => [W / 2 + (x - (x0 + x1) / 2) * z, H / 2 - (y - (y0 + y1) / 2) * z]; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = g.fillStyle = color;
+  g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(...at(p)) : g.moveTo(...at(p)))); g.stroke();
+  const e = at(pts[pts.length - 1]), b = at(pts[pts.length - 3]), a = Math.atan2(e[1] - b[1], e[0] - b[0]); g.beginPath(); for (const [d, r] of [[0, 12], [2.2, 10], [-2.2, 10]]) g.lineTo(e[0] + Math.cos(a + d) * r, e[1] + Math.sin(a + d) * r); g.fill();
 }

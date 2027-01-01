@@ -8,9 +8,9 @@ import { createInput } from './input.js';
 import { loadBest, saveBest, record, ghostAt } from './ghost.js';
 import { drive } from './driver.js';
 import { MODELS } from './models.js';
-import { loadRank, saveRank, climb, inARow, makeSeries, totalOf, loadTotal, saveTotal } from './progress.js';
+import { loadRank, saveRank, climb, inARow, makeSeries, totalOf, loadTotal, saveTotal, bestTotal, loadClear, saveClear, isOpen, isClear } from './progress.js';
 import { createLog, watch, judge, pushOf } from './review.js';
-import { drawMap } from './map.js';
+import { drawMap, drawShape } from './map.js';
 import { TEXT, RTL, pickLanguage, keepLanguage } from './i18n.js';
 
 const URL_GAME = 'https://techgymjp.github.io/onecorner/';
@@ -20,15 +20,16 @@ let lang = pickLanguage(), T = TEXT[lang], last = null; // last: 結果 { time, 
 
 // ---- 条件（天気と車）。1回のゲームの始めに、ランダムで決まる ----
 const SKIES = Object.keys(CONFIG.weather), CARS = Object.keys(CONFIG.cars), R = CONFIG.rank;
-const track = buildTrack();
+const STAGES = CONFIG.stages, tracks = STAGES.map(buildTrack); let stage = 0, track = tracks[0], done = loadClear();
 let set = { weather: 'day', car: 'normal' }, rule, model, best, standing = loadRank(), series = null;
 function prepare() {
   rule = makeRule(track, set.weather, set.car); best = loadBest(rule.key);
-  const path = [], r = drive(MODELS[rule.key], { rule, path, record }); model = { path, time: Math.round(r.time * 1000) / 1000 };
+  const path = [], r = drive(MODELS[rule.key], { track, rule, path, record }); model = { path, time: Math.round(r.time * 1000) / 1000 };
 }
 prepare();
 
 // ---- 言葉 ----
+const stageName = (i = stage) => `${T.stage} ${i + 1}  ${T.stages[i]}`;
 const carName = (c) => T.cars[CARS.indexOf(c)], skyName = (w) => T.weather[SKIES.indexOf(w)];
 const need = (i) => T.rules[i].replace('{d}', R.near).replace('{s}', R.same).replace('{x}', R.times);
 const nextText = (r) => `${T.next.replace('{r}', T.ranks[r]).replace('{c}', need(r))}${r === 5 ? ` (${inARow(standing.run)}/${R.times})` : ''}`;
@@ -39,13 +40,21 @@ const showRank = () => document.querySelectorAll('.standing').forEach((e) => {
 });
 const putGap = (e, isBest, diff) => {
   e.className = isBest ? 'best' : ''; e.textContent = isBest ? T.best : '';
-  if (!isBest) { const [a, b] = T.diff.split('{d}'), n = bold((diff < 0 ? '−' : '+') + Math.abs(diff).toFixed(3)); e.append(a, n, b); }
+  if (!isBest && diff !== null) { const [a, b] = T.diff.split('{d}'), n = bold((diff < 0 ? '−' : '+') + Math.abs(diff).toFixed(3)); e.append(a, n, b); }
 };
-function showReady() { if (!series) return; $('count').textContent = `${series.i + 1}/${series.order.length}`; $('carName').textContent = carName(series.car); $('skyName').textContent = skyName(series.order[series.i]); }
+function showReady() { if (!series) return; $('count').textContent = `${T.stage} ${stage + 1}`; $('stageName').textContent = T.stages[stage]; $('carName').textContent = carName(series.car); $('skyName').textContent = `${series.i + 1}/${series.order.length}  ${skyName(series.order[series.i])}`; }
+function showStages() {
+  $('stageList').replaceChildren(...STAGES.map((st, i) => {
+    const b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('span'), t = document.createElement('small'), open = isOpen(i, done), sum = bestTotal(st.id); b.disabled = !open;
+    b.className = done.includes(st.id) ? 'done' : ''; n.textContent = `${i + 1}. ${T.stages[i]}`; t.textContent = sum ? sum.toFixed(3) : ''; b.append(c, n, t); b.addEventListener('click', () => newGame(i)); return b;
+  }));
+  if (document.body.dataset.screen === 'stages') [...$('stageList').children].forEach((b, i) => drawShape(b.firstChild, tracks[i], b.disabled ? '#14282f59' : b.className ? '#1c7480' : '#14282f'));
+}
 function showTotal() {
   if (!series?.sum) return;
-  $('totalHead').textContent = `${T.total} — ${carName(series.car)}`; $('sum').textContent = series.sum.toFixed(3); putGap($('totalNote'), series.best, series.diff);
-  $('runs').replaceChildren(...series.runs.map((t, i) => { const li = document.createElement('li'), a = document.createElement('span'); a.textContent = skyName(series.order[i]); li.append(a, bold((t || CONFIG.series.gravel).toFixed(3))); if (!t) { li.className = 'off'; const s = document.createElement('small'); s.textContent = T.gravel; a.append(s); } return li; }));
+  $('totalHead').textContent = `${T.stages[stage]} — ${carName(series.car)}`; $('sum').textContent = series.sum.toFixed(3); putGap($('totalNote'), series.best, series.diff);
+  $('cleared').replaceChildren(...(series.cleared ? [bold(T.clear)] : [])); const more = done.includes(STAGES[stage].id) && stage + 1 < STAGES.length; $('forward').hidden = !more; $('again').className = more ? 'sub' : 'main'; const row = $('share').parentNode; row.classList.toggle('three', more); if (more) row.prepend($('again')); else row.before($('again'));
+  $('runs').replaceChildren(...series.runs.map((t, i) => { const li = document.createElement('li'), a = document.createElement('span'); a.textContent = skyName(series.order[i]); li.append(a, bold(`${t ? '' : '✕ '}${(t || CONFIG.series.gravel).toFixed(3)}`)); if (!t) { li.className = 'off'; li.title = T.gravel; } return li; }));
 }
 const showNote = () => {
   if (!last) return;
@@ -65,7 +74,8 @@ function speak() {
   $('ranks').replaceChildren(...T.ranks.map((n, i) => { const li = document.createElement('li'); li.append(bold(`${i + 1}. ${n}`), need(i)); return li; }));
   $('seriesHelp').textContent = T.series.replace('{p}', CONFIG.series.gravel);
   if (T.titleLines && innerWidth < innerHeight) document.querySelector('h1').textContent = T.titleLines;
-  showRank(); showReady(); showTotal(); showNote();
+  $('clearHelp').textContent = T.clearRule.replace('{n}', CONFIG.series.clear); $('mute').setAttribute('aria-label', T.sound);
+  showStages(); showRank(); showReady(); showTotal(); showNote();
 }
 for (const k in TEXT) $('lang').add(new Option(TEXT[k].name, k, false, k === lang));
 $('lang').addEventListener('change', (e) => { lang = e.target.value; keepLanguage(lang); speak(); });
@@ -73,22 +83,24 @@ speak();
 
 // ---- 準備。景色も音も、ここで作り終えてから始める ----
 const canvas = $('stage');
-let view, sound; const skies = {};
+let view, sound, art; const skies = {};
 try {
   const many = Promise.all(SKIES.map(async (w) => { skies[w] = await loadSky(w); }));
-  const [art, made] = await Promise.all([loadArt((f) => $('start').style.setProperty('--done', `${Math.round(f * 100)}%`)), loadSound(), many]);
-  view = createScene(canvas, track, touch, art); sound = made;
+  const [pics, made] = await Promise.all([loadArt((f) => $('start').style.setProperty('--done', `${Math.round(f * 100)}%`)), loadSound(), many]);
+  art = pics; sound = made; build();
   for (const w of [...SKIES].reverse()) view.setWeather(w, skies[w]); // 映り込みを先に作っておく。最後は昼
-  view.setCar(set.car);
-  view.warmUp();
+  view.setCar(set.car); view.warmUp();
 } catch (e) {
   console.error(e); $('fail').hidden = false; $('fail').textContent = T.fail; throw e;
 }
+// ステージの景色を作る。前の景色は、新しい方ができてから片づける
+function build() { const old = view; view = createScene(canvas, track, touch, art, old); old?.dispose(); }
+function setStage(i) { if (i === stage) return; stage = i; track = tracks[i]; build(); view.setWeather(set.weather, skies[set.weather]); view.warmUp(); }
 const input = createInput(canvas);
 let forced = null; // 確認用。車と順番を決めておく
 let car, prev, path, tick, mode = 'title', clock = 0, stock = 0, frames = [], endAt = 0, raf = 0, log, turn = 0;
 
-const screen = (name) => { document.body.dataset.screen = name; };
+const screen = (name) => { document.body.dataset.screen = name; sound?.scene(name); };
 const pose = () => ({ x: car.x, y: car.y, a: car.a });
 
 function choose(to) { set = to; prepare(); view.setWeather(to.weather, skies[to.weather]); view.setCar(to.car); sound.setWeather(to.weather); rival = best; }
@@ -105,17 +117,20 @@ function toTitle() { clearTimeout(timer); series = null; mode = 'title'; cancelA
 let timer = 0;
 function soon(ms, go) { clearTimeout(timer); timer = setTimeout(go, ms); }
 let starting = false;
-async function newGame() {
+async function newGame(i = stage) {
   if (!sound || starting) return;
-  starting = true; await sound.wake(); starting = false; cancelAnimationFrame(raf); raf = 0; sound.hush(0.05);
+  starting = true; await sound.wake(); cancelAnimationFrame(raf); raf = 0; sound.hush(0.05);
   series = forced ? { i: 0, runs: [], ...forced } : makeSeries();
-  choose({ weather: series.order[0], car: series.car }); mode = 'ready'; still(); showReady(); screen('ready'); endAt = performance.now(); soon(CONFIG.series.intro, run);
+  const same = i === stage; stage = i; showReady(); mode = 'ready'; screen('ready');
+  if (!same) { stage = -1; await new Promise((r) => requestAnimationFrame(() => setTimeout(r))); setStage(i); } // 名前を出してから、景色を作る
+  starting = false; choose({ weather: series.order[0], car: series.car }); still(); endAt = performance.now(); soon(CONFIG.series.intro, run);
 }
 function goOn() {
   if (mode !== 'after') return;
   clearTimeout(timer);
   if (++series.i < series.order.length) { choose({ weather: series.order[series.i], car: series.car }); run(); return; }
-  const sum = totalOf(series.runs), was = loadTotal(series.car); Object.assign(series, { sum, best: !was || sum < was, diff: was ? sum - was : 0 }); if (series.best) saveTotal(series.car, sum);
+  const sum = totalOf(series.runs), was = loadTotal(STAGES[stage].id, series.car); Object.assign(series, { sum, best: series.runs.some(Boolean) && (!was || sum < was), diff: was ? sum - was : null }); if (series.best) saveTotal(STAGES[stage].id, series.car, sum);
+  series.cleared = isClear(series.runs); if (series.cleared && !done.includes(STAGES[stage].id)) { done = [...done, STAGES[stage].id]; saveClear(done); }
   mode = 'total'; cancelAnimationFrame(raf); raf = 0; showTotal(); showRank(); screen('total');
 }
 function run() {
@@ -179,8 +194,15 @@ function frame(now) {
 }
 
 // ---- 画面のボタン ----
-$('start').addEventListener('click', newGame);
-$('again').addEventListener('click', newGame);
+const toStages = () => { mode = 'title'; series = null; screen('stages'); showStages(); $('stages').scrollTop = 0; };
+$('start').addEventListener('click', () => { sound.wake(); toStages(); });
+$('toStages').addEventListener('click', toStages);
+$('again').addEventListener('click', () => newGame()); $('forward').addEventListener('click', () => newGame(stage + 1));
+// 音を出す、消す。選んだ方を覚えておく
+let loud = true; try { loud = localStorage.getItem('onecorner.sound') !== 'off'; } catch { /* 初めて */ }
+const showLoud = () => { $('mute').setAttribute('aria-pressed', loud); sound.mute(!loud); }; showLoud();
+$('mute').addEventListener('click', (e) => { e.stopPropagation(); loud = !loud; try { localStorage.setItem('onecorner.sound', loud ? 'on' : 'off'); } catch { /* 残せない端末でも遊べる */ } showLoud(); });
+addEventListener('pointerdown', () => sound.wake(), { once: true }); // 触れるまでは、ブラウザーの決まりで音を出せない
 $('ready').addEventListener('click', () => { if (mode === 'ready' && performance.now() - endAt > 350) run(); });
 $('openHow').addEventListener('click', () => { screen('how'); $('how').scrollTop = 0; });
 $('closeHow').addEventListener('click', () => screen('title'));
@@ -188,7 +210,7 @@ document.querySelectorAll('.toTitle').forEach((b) => b.addEventListener('click',
 $('result').addEventListener('click', () => { if (performance.now() - endAt > 350) goOn(); });
 
 const words = () => {
-  const ok = series.runs.filter(Boolean).length, extra = [`${T.sky} ${ok}/${series.runs.length}`, carName(series.car), standing.rank && `${T.rank}: ${T.ranks[standing.rank - 1]}`].filter(Boolean).join(' / ');
+  const ok = series.runs.filter(Boolean).length, extra = [stageName(),`${T.sky} ${ok}/${series.runs.length}`, carName(series.car), standing.rank && `${T.rank}: ${T.ranks[standing.rank - 1]}`].filter(Boolean).join(' / ');
   return `${ok ? T.post.replace('{t}', series.sum.toFixed(3)) : T.postOff}\n${extra}\n#techgym`;
 };
 $('share').addEventListener('click', async (e) => {
@@ -204,10 +226,10 @@ $('shCopy').addEventListener('click', async () => { try { await navigator.clipbo
 $('shClose').addEventListener('click', () => $('shareBox').close());
 $('shareBox').addEventListener('click', (e) => { if (e.target === $('shareBox')) $('shareBox').close(); });
 
-addEventListener('resize', () => { view.resize(); speak(); if (mode === 'title' || mode === 'ready') still(); if (mode === 'after') chart(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'run' || mode === 'ready') toTitle(); else { clearTimeout(timer); $('next').getAnimations().forEach((a) => a.cancel()); sound?.hush(0.05); } } });
+addEventListener('resize', () => { view.resize(); speak(); if (mode === 'title' || mode === 'ready') still(); if (mode === 'after') chart(); if (document.body.dataset.screen === 'stages') showStages(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'run' || mode === 'ready') toTitle(); else { clearTimeout(timer); $('next').getAnimations().forEach((a) => a.cancel()); sound?.hush(0.05); } sound?.rest(true); } else sound?.rest(false); });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
-still();
+still(); sound.scene('title');
 $('start').disabled = false;
-if (new URLSearchParams(location.search).has('debug')) window.game = { get car() { return car; }, get best() { return best; }, get mode() { return mode; }, get rule() { return rule; }, get model() { return model; }, get rank() { return standing; }, get series() { return series; }, set forced(v) { forced = v; }, choose, goOn, demo(name) { series = { car: 'loose', order: SKIES, i: 1, runs: [23.456, 0, 24.567, 22.345, 23.789, 22.987], sum: 157.144, best: false, diff: 1.234 }; standing = { rank: 5, run: [] }; last = { time: 23.456, diff: 0.321, up: true, verdict: { kind: 'late', meters: 88 } }; speak(); screen(name); }, still, track, view, sound };
+if (new URLSearchParams(location.search).has('debug')) window.game = { get car() { return car; }, get best() { return best; }, get mode() { return mode; }, get rule() { return rule; }, get model() { return model; }, get rank() { return standing; }, get series() { return series; }, set forced(v) { forced = v; }, choose, goOn, demo(name) { series = { car: 'loose', order: SKIES, i: 1, runs: [23.456, 0, 24.567, 22.345, 23.789, 22.987], sum: 157.144, cleared: true, best: false, diff: 1.234 }; standing = { rank: 5, run: [] }; last = { time: 23.456, diff: 0.321, up: true, verdict: { kind: 'late', meters: 88 } }; done = ['open', 'hairpin']; screen(name); speak(); }, still, get track() { return track; }, get view() { return view; }, sound, tracks, setStage, open() { done = STAGES.map((s) => s.id); showStages(); } };

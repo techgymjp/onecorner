@@ -6,10 +6,10 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // 天気と車の種類から、この走りの決まりを作る
 export function makeRule(track, weather = 'day', kind = 'normal') {
-  const w = CONFIG.weather[weather], c = { tail: 0, tailPower: 0, ...CONFIG.car, ...CONFIG.cars[kind] }, C = track.corner, out = track.at(C.end + 50).a, wind = w.wind || 0;
+  const w = CONFIG.weather[weather], c = { tail: 0, tailPower: 0, ...CONFIG.car, ...CONFIG.cars[kind], ...(track.config.maxBend && { steerCurve: track.config.maxBend }) }, C = track.corner, out = track.at(C.end + 50).a, wind = w.wind || 0;
   const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   return {
-    key: `${weather}-${kind}`, weather, kind, c,
+    key: `${track.id === 'open' ? '' : `${track.id}.`}${weather}-${kind}`, weather, kind, c,
     along: (a) => wind * Math.cos(a - out), // 車の向きに対する追い風
     hold(s, n, a) {
       let g = 1;
@@ -84,6 +84,7 @@ export function stepCar(car, input, track, dt = CONFIG.step) {
     share = grip * (1 - c.slideLoss * Math.min(1, car.slide * 4)) / want;
   }
   car.along = pull * share - c.drag * (car.v - rule.along(car.a)) ** 2 - c.scrub * car.slide * Math.min(1, Math.abs(side) / grip);
+  car.along += track.pull(car.x, car.a);
   car.across = side * share;
 
   // コースの外

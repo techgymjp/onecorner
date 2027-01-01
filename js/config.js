@@ -23,6 +23,17 @@ export const CONFIG = {
     gravelEdge: 2.2,      // 縁石の外、まだ戻れる砂利の幅。これを越えると止まる
   },
 
+  // ステージ。書いた所だけが、上の track から変わる。どれも架空の形で、実在のコーナーの長さや角度は使わない
+  // kink=手前の逆向きの曲がり / tightLast=奥の方がきつい / down=下りの高さ（重さで前へ引かれる） / maxBend=いっぱいに切った時の曲がり
+  stages: [
+    { id: 'open' },                                                                 // せまく入って、広く出る
+    { id: 'hairpin', approach: 190, entryEase: 14, entryRadius: 27, entryAngle: 104, openEase: 24, exitRadius: 90, exitAngle: 6, exitEase: 20, straight: 600, halfWidthEntry: 6.5, halfWidthExit: 8, maxBend: 1 / 19 },
+    { id: 'fast', entryEase: 34, entryRadius: 115, entryAngle: 46, openEase: 30, exitRadius: 240, exitAngle: 9, exitEase: 30, straight: 600, halfWidthEntry: 7.5, halfWidthExit: 9 },
+    { id: 'ess', approach: 130, kinkRadius: 105, kinkAngle: 24, kinkEase: 20, entryEase: 20, entryRadius: 58, entryAngle: 66, openEase: 28, exitRadius: 170, exitAngle: 8, exitEase: 20, straight: 600 },
+    { id: 'down', approach: 165, entryEase: 26, entryRadius: 74, entryAngle: 62, openEase: 30, exitRadius: 190, exitAngle: 9, exitEase: 20, straight: 600, down: 17 },
+    { id: 'closing', entryEase: 24, entryRadius: 125, entryAngle: 34, openEase: 30, exitRadius: 50, exitAngle: 46, exitEase: 34, straight: 600, tightLast: true },
+  ],
+
   car: {
     startSpeed: kmh(172),
     grip: 10.85,          // タイヤのつかむ力の上限。半径60で約92km/h、200で約168km/h
@@ -62,7 +73,7 @@ export const CONFIG = {
   },
 
   // 1回のゲーム。6つの天気を続けて走る
-  series: { gravel: 40, intro: 2400, pause: 5000 }, // 砂利で止まった回の秒数 / 車の紹介（ミリ秒） / 次の走りへ自動で進むまで（ミリ秒）
+  series: { gravel: 40, clear: 4, intro: 2400, pause: 5000 }, // 砂利で止まった回の秒数 / クリアに必要な、走り切った回数 / 車の紹介（ミリ秒） / 次の走りへ自動で進むまで（ミリ秒）
 
   // 段の条件
   rank: { near: 0.15, same: 0.05, times: 10, brakeDip: 0.22 }, // 手本との差 / そろえる幅 / 回数 / ブレーキを緩めて踏み直したとみなす量

@@ -45,6 +45,7 @@
     <h2 id="howHead" data-t="how">遊び方</h2>
     <p data-t="goal"></p>
     <p id="seriesHelp"></p>
+    <p id="clearHelp"></p>
     <ol id="steps"></ol>
     <p data-t="tip"></p>
     <p data-t="ghost"></p>
@@ -57,8 +58,15 @@
   </div>
 </section>
 
+<section id="stages" class="screen" aria-labelledby="stageHead">
+  <h2 id="stageHead" data-t="stage"></h2>
+  <div id="stageList"></div>
+  <nav><button class="sub toTitle" data-t="back"></button></nav>
+</section>
+
 <section id="ready" class="screen" aria-live="polite">
   <p id="count"></p>
+  <p id="stageName"></p>
   <p id="carName"></p>
   <p id="skyName"></p>
 </section>
@@ -82,19 +90,23 @@
     <p id="totalHead"></p>
     <p id="sum"></p>
     <p id="totalNote"></p>
+    <p id="cleared"></p>
   </div>
   <div class="card">
     <ul id="runs"></ul>
     <div class="standing"></div>
   </div>
   <nav>
+    <button id="forward" class="main" data-t="nextStage"></button>
     <button id="again" class="main" data-t="again">もう一度</button>
     <div class="pair">
       <button id="share" class="sub" data-t="share">シェア</button>
-      <button class="sub toTitle" data-t="toTitle">タイトルへ</button>
+      <button id="toStages" class="sub" data-t="stage"></button>
     </div>
   </nav>
 </section>
+
+<button id="mute"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 
 <dialog id="shareBox">
   <a id="shX" target="_blank" rel="noopener">X</a>

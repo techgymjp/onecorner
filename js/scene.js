@@ -7,9 +7,6 @@ const smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 *
 const lerp = (a, b, t) => a + (b - a) * t;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-// 丘。左（出口の方）へ行くほど上がり、直線の途中からゆるく下る
-export const hill = (x) => 6.5 * smooth((-x - 45) / 150) - 9 * smooth((-x - 260) / 900);
-
 // 天気ごとの見え方。az=太陽の方角（−0.58 は車の右後ろ、3.5 は出口の正面）, el=高さ, shade=影の濃さ
 const LOOK = {
   day: { haze: '#b9c3cf', near: 220, far: 1900, tint: '#ffffff', sun: '#fff1dc', power: 3.1, fill: 0.7, az: -0.58, el: 0.8, shade: 1, wet: 0, tone: '#aeb8c4' },
@@ -27,8 +24,9 @@ function canvasMap(w, h, paint, { repeat = true, aniso = 1 } = {}) {
   const t = new THREE.CanvasTexture(c); if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t;
 }
 
-export function createScene(canvas, track, light, art) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+export function createScene(canvas, track, light, art, old) { // old: 前のステージの景色。描く道具だけを引き継ぐ
+  const hill = track.hill; seed = 11;
+  const renderer = old?.renderer || new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; // 車だけに効く
   const scene = new THREE.Scene(), C = track.corner, last = track.total - 2;
   scene.background = new THREE.Color(HAZE); scene.fog = new THREE.Fog(HAZE, 220, 1900);
@@ -37,7 +35,7 @@ export function createScene(canvas, track, light, art) {
   for (const k of ['road', 'gravel', 'grass']) art[k].anisotropy = aniso;
 
   // 車を照らす光。空の写真を映り込みにも使う
-  const pm = new THREE.PMREMGenerator(renderer), mirrors = {}, sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight('#cfe0f5', '#6d6a58', 1); scene.add(sun, fill);
+  const pm = new THREE.PMREMGenerator(renderer), mirrors = (art.mirrors ??= {}), sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight('#cfe0f5', '#6d6a58', 1); scene.add(sun, fill);
   // 天気で変わる値。すべての景色の材料が、同じものを見る
   const now = { wet: { value: 0 }, tone: { value: new THREE.Color() }, time: { value: 0 } }, tinted = []; let SUN = LOOK.day.az, look = LOOK.day, windy = 0;
 
@@ -63,7 +61,7 @@ export function createScene(canvas, track, light, art) {
     };
     m.customProgramCacheKey = () => [far, mix, sheen, extra].join(); return m;
   }
-  const fine = (s) => (s > C.start - 30 && s < C.end + 30 ? 2.5 : 8);
+  const fine = (s) => (s > C.enter - 30 && s < C.end + 30 ? 2.5 : 8);
   // 道に沿った帯
   function ribbon(from, to, nAt, lift, uv, fade) {
     const P = [], U = [], K = [], I = []; let rows = 0; const cols = nAt(from).length;
@@ -95,7 +93,7 @@ export function createScene(canvas, track, light, art) {
     // 刈り跡の縞をうっすら入れる
     mesh(shape(P, U, I), ground({ map: art.grass }, 0, { avg: 0.078, far: 0.13, mix: 0.4, extra: 'g *= 1.12 + .07 * smoothstep(-.25, .25, sin(vW.x * .42 + vW.z * .2)); ' }));
   }
-  const outer = (s) => 9 + 66 * smooth((s - (C.start - 75)) / 70) * (1 - smooth((s - C.end - 70) / 130));
+  const outer = (s) => 9 + 66 * smooth((s - (C.enter - 75)) / 70) * (1 - smooth((s - C.end - 70) / 130));
   mesh(ribbon(0, last, (s) => { const o = outer(s), w = track.halfWidth(s); return [-w - o - 2.5, -w - o, -w - o * 0.6, -w - o * 0.3, -w + 0.3, w - 0.3, w + 7.5, w + 9]; }, 0, (s, n, j, p) => [p.x / 3, p.y / 3], (s, j) => (j === 0 || j === 7 ? 0 : 1)),
     ground({ map: art.gravel, vertexColors: true, transparent: true }, 1, { avg: 0.335, far: 0.17, mix: 0.35, extra: 'g *= .8;' }), -3);
   mesh(ribbon(0, last, (s) => { const w = track.halfWidth(s); return [-w, 0, w]; }, 0.03, (s, n) => [n / 3.4, s / 3.4]), ground({ map: art.road }, 2, { avg: 0.105, far: 0.21, mix: 0.4, sheen: 0.55 }));
@@ -103,7 +101,7 @@ export function createScene(canvas, track, light, art) {
   // 走り込まれて黒くなった所と、ブレーキの跡
   const lineAt = (s) => {
     const w = track.halfWidth(s), o = -(w - 1.7), i = w - 1.6;
-    if (s < C.start + 55) return lerp(o, i, smooth((s - C.start + 35) / 95));
+    const turn = Math.min(55, C.tightEnd - 15 - C.start); if (s < C.start + turn) return lerp(o, i, smooth((s - C.start + 35) / (35 + turn)));
     if (s < C.tightEnd - 15) return i;
     return s < C.end + 25 ? lerp(i, o, smooth((s - C.tightEnd + 15) / (C.end - C.tightEnd + 40))) : lerp(o, -2.2, smooth((s - C.end - 25) / 190));
   };
@@ -113,7 +111,7 @@ export function createScene(canvas, track, light, art) {
   mesh(ribbon(0, last, (s) => [lineAt(s) - 2.1, lineAt(s) + 2.1], 0.035, (s, n, j) => [j, s / 26]), flat({ map: rubber, transparent: true, depthWrite: false }, 3), -2);
   const skid = { P: [], U: [], K: [], I: [] };
   for (let i = 0; i < 9; i++) {
-    const from = C.start - 96 + rand() * 55, len = 28 + rand() * 45, n = -1.2 - rand() * 2.6, x = rand() * 1.4;
+    const from = C.enter - 96 + rand() * 55, len = 28 + rand() * 45, n = -1.2 - rand() * 2.6, x = rand() * 1.4;
     for (const side of [-0.77, 0.77]) { const g = ribbon(from, from + len, (s) => [n + side + (s - from) * 0.012 * x - 0.14, n + side + (s - from) * 0.012 * x + 0.14], 0.04, (s, q, j) => [j, s / 9], (s) => 0.3 * smooth((s - from) / 10) * (1 - smooth((s - from - len + 12) / 12))), b = skid.P.length / 3; skid.P.push(...g.attributes.position.array); skid.U.push(...g.attributes.uv.array); skid.K.push(...g.attributes.color.array); for (const v of g.index.array) skid.I.push(v + b); }
   }
   mesh(shape(skid.P, skid.U, skid.I, skid.K, 4), flat({ color: '#0c0c0e', vertexColors: true, transparent: true, depthWrite: false }, 4), -1);
@@ -126,7 +124,7 @@ export function createScene(canvas, track, light, art) {
   for (const side of [-1, 1]) {
     mesh(ribbon(0, last, (s) => { const w = track.halfWidth(s) * side; return [w - 0.16 * side, w]; }, 0.045, (s, n) => [n / 2, s / 6]), flat({ map: grit, color: '#dcdad2' }, 4));
     const P = [], K = [], U = [], cols = KERB.map((c) => new THREE.Color(c));
-    for (let s = C.start - 30, i = 0; s < C.end + 60; s += 2, i++) {
+    for (let s = C.enter - 30, i = 0; s < C.end + 60; s += 2, i++) {
       const c = cols[i % 2], q = (ss, out, y) => { const p = track.at(ss, side * (track.halfWidth(ss) + out)); P.push(p.x, hill(p.x) + y, -p.y); U.push(out * 0.7, ss / 5); K.push(c.r, c.g, c.b); };
       for (const [a, b, ya, yb] of [[0, 0.75, 0.05, 0.1], [0.75, 1, 0.1, 0.04]]) { q(s, a, ya); q(s, b, yb); q(s + 2, a, ya); q(s, b, yb); q(s + 2, b, yb); q(s + 2, a, ya); }
     }
@@ -159,7 +157,7 @@ export function createScene(canvas, track, light, art) {
     for (let x = 0; x < 4; x++) for (let y = 0; y < 5; y++) { const g = c.createLinearGradient(x * 64, 0, x * 64 + 64, 0); g.addColorStop(0, '#0b0b0c'); g.addColorStop(0.4, '#3b3d40'); g.addColorStop(1, '#0b0b0c'); c.fillStyle = g; c.beginPath(); c.roundRect ? c.roundRect(x * 64 + 1, y * 25.6 + 1, 62, 23, 9) : c.rect(x * 64 + 1, y * 25.6 + 1, 62, 23); c.fill(); }
     c.fillStyle = '#d9d3c2'; c.fillRect(0, 44, w, 34); c.fillStyle = '#1c7480'; c.fillRect(0, 44, w / 2, 34); c.fillStyle = 'rgba(0,0,0,.2)'; for (let i = 0; i < 60; i++) c.fillRect(rand() * w, 44 + rand() * 32, 1 + rand() * 9, 2);
   }, { aniso });
-  wall(C.start - 20, C.end + 60, 5, (s) => right(s) + 1.1, 0, 1.25, 2.6, flat({ map: tyres }));
+  wall(C.enter - 20, C.end + 60, 5, (s) => right(s) + 1.1, 0, 1.25, 2.6, flat({ map: tyres }));
 
   const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
   function join(list) {
@@ -198,9 +196,9 @@ export function createScene(canvas, track, light, art) {
   }
   // ブレーキの目印（数字は曲がり口までの距離）
   for (const d of [100, 50]) {
-    const o = put(new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1), flat({ map: canvasMap(192, 128, (c, w, h) => { c.fillStyle = '#f4f2ea'; c.fillRect(0, 0, w, h); c.strokeStyle = '#17191b'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#17191b'; c.font = '900 84px Arial,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(d, w / 2, h / 2 + 5); }, { aniso }) })), C.start - d);
+    const o = put(new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1), flat({ map: canvasMap(192, 128, (c, w, h) => { c.fillStyle = '#f4f2ea'; c.fillRect(0, 0, w, h); c.strokeStyle = '#17191b'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#17191b'; c.font = '900 84px Arial,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(d, w / 2, h / 2 + 5); }, { aniso }) })), C.enter - d);
     o.translateX(track.halfWidth(0) + 2.6); o.translateY(1.35); scene.add(o);
-    const leg = put(new THREE.Mesh(join([[box(0.07, 1.2, 0.07), '#4b4f52', -0.5, 0.6, -0.06], [box(0.07, 1.2, 0.07), '#4b4f52', 0.5, 0.6, -0.06]]), solid), C.start - d); leg.translateX(track.halfWidth(0) + 2.6); scene.add(leg);
+    const leg = put(new THREE.Mesh(join([[box(0.07, 1.2, 0.07), '#4b4f52', -0.5, 0.6, -0.06], [box(0.07, 1.2, 0.07), '#4b4f52', 0.5, 0.6, -0.06]]), solid), C.enter - d); leg.translateX(track.halfWidth(0) + 2.6); scene.add(leg);
   }
 
   // ---- 林と木 ----
@@ -209,15 +207,16 @@ export function createScene(canvas, track, light, art) {
   const woods = (k) => flat({ map: art.forest, alphaTest: 0.3, alphaToCoverage: true, color: new THREE.Color(k * 1.25, k * 1.3, k * 1.15) });
   wall(0, end, 10, (s) => right(s) - 46, -0.5, 13.5, 88, woods(1.35)); wall(C.end + 90, end, 10, (s) => left(s) + 34, -0.5, 12.5, 82, woods(1.35));
   wall(-0, end, 14, (s) => right(s) - 120, 0, 24, 150, woods(1.1));
-  wall(C.end + 330, end, 14, (s) => left(s) + 110, 0, 23, 150, woods(1.1)); wall(0, C.start - 100, 8, (s) => left(s) + 24, -0.5, 12, 80, woods(1.3));
+  wall(C.end + 330, end, 14, (s) => left(s) + 110, 0, 23, 150, woods(1.1)); wall(0, C.enter - 100, 8, (s) => left(s) + 24, -0.5, 12, 80, woods(1.3));
   {
     // 近い木は1本ずつ、いつもカメラの方を向く板
-    const spots = [], add = (s, n, kind, tall) => { const p = track.at(s, n); spots.push([p.x, hill(p.x) - 0.15, -p.y, tall, kind, rand() < 0.5 ? 1 : -1, 0.85 + rand() * 0.3]); };
+    const clear = (p, s) => { for (let q = 0; q < end; q += 12) if (Math.abs(q - s) > 40) { const r = track.at(q); if (Math.hypot(r.x - p.x, r.y - p.y) < 24) return false; } return true; }; // 折り返した道の上に木を置かない
+    const spots = [], add = (s, n, kind, tall) => { const p = track.at(s, n); if (!clear(p, s)) return; spots.push([p.x, hill(p.x) - 0.15, -p.y, tall, kind, rand() < 0.5 ? 1 : -1, 0.85 + rand() * 0.3]); };
     const kinds = ['jacaranda_tree', 'island_tree_02', 'tree_small_02', 'searsia_burchellii', 'fir_tree_01', 'pine_tree_01'];
     const any = (s, n) => { const k = [0, 0, 2, 2, 4, 5, 3, 1][(rand() * 8) | 0]; add(s, n, k, [9, 7, 9, 3.6, 13, 13][k] * (0.8 + rand() * 0.45)); };
     const seats = [[C.start + 52, 42], [C.end + 250, 50], [track.finish - 60, 56]], free = (s) => seats.every(([q, r]) => Math.abs(s - q) > r);
-    for (let s = 0; s < end; s += light ? 13 : 9) { if (free(s)) any(s + rand() * 8, right(s) - 8 - rand() * 24); if (s < C.start - 90 || s > C.end + 70) any(s + rand() * 8, left(s) + 7 + rand() * 20); }
-    for (let i = 0; i < 16; i++) { const p = track.at(C.start + 45, 60), a = rand() * 6.28, r = rand() * 26; const x = p.x - 14 + Math.cos(a) * r, y = p.y - 8 + Math.sin(a) * r; spots.push([x, hill(x) - 0.1, -y, 3 + rand() * 3, rand() < 0.6 ? 3 : 1, 1, 1]); }
+    for (let s = 0; s < end; s += light ? 13 : 9) { if (free(s)) any(s + rand() * 8, right(s) - 8 - rand() * 24); if (s < C.enter - 90 || s > C.end + 70) any(s + rand() * 8, left(s) + 7 + rand() * 20); }
+    for (let i = 0; i < 16; i++) { const p = track.at(C.start + 45, Math.max(track.tightRadius, 45)), a = rand() * 6.28, r = rand() * 26; const x = p.x - 14 + Math.cos(a) * r, y = p.y - 8 + Math.sin(a) * r; if (clear({ x, y }, -99)) spots.push([x, hill(x) - 0.1, -y, 3 + rand() * 3, rand() < 0.6 ? 3 : 1, 1, 1]); }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = spots.length;
     const A = [], B = [], D = []; for (const [x, y, z, h, k, f, l] of spots) { const r = art.info.trees[kinds[k]]; A.push(x, y, z, h); B.push(...r); D.push(f * h * (r[2] * 2) / r[3], f, l * (k > 3 ? 1.5 : 1.12)); }
     g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); g.setAttribute('rect', new THREE.InstancedBufferAttribute(new Float32Array(B), 4)); g.setAttribute('look', new THREE.InstancedBufferAttribute(new Float32Array(D), 3));
@@ -290,7 +289,7 @@ export function createScene(canvas, track, light, art) {
   { const P = [], E = []; for (let i = 0; i < drops; i++) { const q = [rand(), rand(), rand()]; P.push(...q, ...q); E.push(0, 1); } rain.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); rain.geometry.setAttribute('end', new THREE.Float32BufferAttribute(E, 1)); rain.frustumCulled = false; rain.renderOrder = 4; scene.add(rain); }
   // 旗の柱と布
   {
-    const poles = [], root = [], U = [], K = [], I = [], spots = [[C.start - 110, 13], [C.start - 60, 13], [C.end + 60, 13], [C.end + 110, 13], [C.end + 160, 13], [C.end + 420, 13], [C.end + 470, 13], [track.finish - 30, 13]];
+    const poles = [], root = [], U = [], K = [], I = [], spots = [[C.enter - 110, 13], [C.enter - 60, 13], [C.end + 60, 13], [C.end + 110, 13], [C.end + 160, 13], [C.end + 420, 13], [C.end + 470, 13], [track.finish - 30, 13]];
     for (const [s, n] of spots) {
       const p = track.at(s, n), y = hill(p.x), c1 = new THREE.Color(KERB[0]), c2 = new THREE.Color('#e8431c'), b = root.length / 3; poles.push([box(0.09, 6.4, 0.09), '#d5d8da', p.x, y + 3.2, -p.y]);
       for (let i = 0; i <= 8; i++) for (let j = 0; j <= 1; j++) { root.push(p.x, y + 5, -p.y); U.push(i / 8, j); const c = i < 4 ? c1 : c2; K.push(c.r, c.g, c.b); }
@@ -304,7 +303,7 @@ export function createScene(canvas, track, light, art) {
   const cam = { yaw: Math.PI / 2, fov: 62, back: 6.6, ready: false }; let spin = 0, bump = 0, bumpV = 0;
   const slope = (x, a) => Math.atan((hill(x + Math.cos(a)) - hill(x - Math.cos(a))) / 2);
   const set = (o, x, y, a) => { o.position.set(x, hill(x) + 0.05, -y); o.rotation.set(slope(x, a), a - Math.PI / 2, 0); };
-  let ratio = Math.min(devicePixelRatio || 1, light ? 1.6 : 2), W = 0, H = 0;
+  let ratio = old?.ratio || Math.min(devicePixelRatio || 1, light ? 1.6 : 2), W = 0, H = 0;
   const resize = () => { W = innerWidth; H = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); };
   resize();
 
@@ -313,7 +312,7 @@ export function createScene(canvas, track, light, art) {
     resize, renderer, raining: () => rain.visible,
     // 空と光を入れ替える
     setWeather(weather, art2) {
-      look = LOOK[art2.id]; SUN = look.az; windy = { tail: 1, head: -1 }[weather] || 0; tint.set(look.tint);
+      look = LOOK[art2.id]; SUN = look.glare ? track.at(C.end + 50).a - 0.06 : look.az; windy = { tail: 1, head: -1 }[weather] || 0; tint.set(look.tint);
       const { sky, mirror } = art2; if (skyMat.map && skyMat.map !== sky) skyMat.map.dispose(); sky.generateMipmaps = false; sky.minFilter = THREE.LinearFilter; skyMat.map = sky; skyMat.needsUpdate = true;
       if (!mirrors[art2.id]) { mirror.mapping = THREE.EquirectangularReflectionMapping; mirrors[art2.id] = pm.fromEquirectangular(mirror).texture; } scene.environment = mirrors[art2.id];
       const u = art.info.sun[art2.id].u * Math.PI * 2; skyBall.rotation.y = -Math.atan2(-Math.sin(u), -Math.cos(u)) + SUN;
@@ -356,7 +355,7 @@ export function createScene(canvas, track, light, art) {
 
       // カメラ。曲がる先を少しのぞく
       const s = car.s, look = track.at(s + 16 + car.v * 0.45);
-      const to = Math.atan2(look.y - pose.y, look.x - pose.x), corner = smooth((s - C.start + 60) / 40) * (1 - smooth((s - C.end) / 60));
+      const to = Math.atan2(look.y - pose.y, look.x - pose.x), corner = smooth((s - C.enter + 60) / 40) * (1 - smooth((s - C.end) / 60));
       const want = pose.a + wrap(to - pose.a) * 0.78 * corner;
       const speed = smooth((car.v - 30) / 55), fov = (W < H ? 64 : 48) + 17 * speed, back = 6.9 + (car.throttle && gas ? 0.6 : 0) - car.brake * 0.5;
       if (!cam.ready) { cam.yaw = want; cam.fov = fov; cam.back = back; cam.ready = true; }
@@ -386,6 +385,11 @@ export function createScene(canvas, track, light, art) {
       puff.visible = dust.life.some((l) => l > 0);
       for (const a of ['position', 'color', 'size']) dg.attributes[a].needsUpdate = true;
       renderer.render(scene, camera);
+    },
+    // ステージを替える時に、画像用のメモリーを空ける。写真は次の景色でも使うので残す
+    dispose() {
+      const keep = new Set([...Object.values(art), skyMat.map]), drop = (m) => { if (m.map && !keep.has(m.map)) m.map.dispose(); m.dispose(); };
+      scene.traverse((o) => { o.geometry?.dispose(); o.dispose?.(); if (o.material) [o.material].flat().forEach(drop); }); pm.dispose();
     },
     warmUp() { const was = [rain.visible, glare.visible]; ghost.visible = model2.visible = puff.visible = rain.visible = glare.visible = true; for (const t of Object.values(art)) if (t.isTexture) renderer.initTexture(t); renderer.compile(scene, camera); [rain.visible, glare.visible] = was; },
   };
