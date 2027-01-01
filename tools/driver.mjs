@@ -10,12 +10,12 @@ const C = track.corner;
 
 // 走り方: brakeAt 触れる場所 / hard 強さ / easeAt 戻し始め / trail 残す強さ / apex 内側に寄る場所 / push 離す場所
 // noise: 人の手のぶれと反応の遅れ
-export function drive(plan, { noise = 0, rand = Math.random, delay = 0, path, record } = {}) {
+export function drive(plan, { noise = 0, rand = Math.random, delay = 0, path, record, watch, notes } = {}) {
   const car = createCar(track), log = [];
   let wob = 0; const queue = [];
   for (let i = 0; i < 60 * 120 && car.outcome === null; i++) {
     const { s } = car; if (path && i % CONFIG.ghostEvery === 0) record(path, car);
-    let input = { touching: s >= plan.brakeAt && s < plan.push, brake: 0, steer: 0 };
+    let input = { touching: s >= plan.brakeAt && s < (plan.letGo ?? plan.push), brake: 0, steer: 0 };
     if (input.touching) {
       input.brake = lerp(plan.hard, plan.trail, (s - plan.easeAt) / Math.max(5, plan.push - 8 - plan.easeAt));
       const look = Math.max(12, car.v * 0.6), ts = s + look;
@@ -35,6 +35,7 @@ export function drive(plan, { noise = 0, rand = Math.random, delay = 0, path, re
     }
     queue.push(input); if (queue.length > delay * 120 + 1) queue.shift();
     const v = queue[0]; v.touching = input.touching;
+    if (watch) watch(notes, car, v);
     stepCar(car, v, track);
     if (i % 4 === 0) log.push({ t: car.t, s: car.s, n: car.n, v: car.v });
   }

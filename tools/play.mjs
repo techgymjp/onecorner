@@ -40,7 +40,7 @@ const hand = (plan) => page.evaluate((plan) => {
 const until = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 120000, polling: 'raf' });
 const shot = async (s, name) => { await until((s) => window.game.car.s >= s || window.game.mode !== 'run', s); await page.screenshot({ path: `${dir}/${name}.png` }); };
 const begin = async (sel, p) => { await page.tap(sel); await until(() => window.game.mode === 'run'); if (p) await hand(p); };
-const done = async (name, n) => { await until(() => window.game.mode === 'after'); await wait(400); await page.screenshot({ path: `${dir}/${n}.png` }); console.log(name, await page.textContent('#time'), await page.textContent('#note')); };
+const done = async (name, n) => { await until(() => window.game.mode === 'after'); await wait(400); await page.screenshot({ path: `${dir}/${n}.png` }); console.log(name, await page.textContent('#time'), await page.textContent('#note'), '｜', await page.textContent('#word')); };
 const plan = { ...top.plan, brakeAt: top.plan.brakeAt - 5, push: top.plan.push + 9 };
 if (scene === 'first') {
   await page.screenshot({ path: `${dir}/1-title.png` });

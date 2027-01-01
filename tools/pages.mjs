@@ -10,7 +10,7 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 const base = Object.keys(TEXT.en).sort().join(), bad = [];
 for (const [k, t] of Object.entries(TEXT)) {
   if (Object.keys(t).filter((x) => x !== 'titleLines').sort().join() !== base) bad.push(k + ' 項目が足りない');
-  if (!t.post.includes('{t}') || !t.diff.includes('{d}') || t.steps.flat().length !== 6) bad.push(k + ' 差し込みが足りない');
+  if (!t.post.includes('{t}') || !t.diff.includes('{d}') || t.steps.flat().length !== 6 || !t.early.includes('{m}') || !t.late.includes('{m}') || t.map.length !== 2) bad.push(k + ' 差し込みが足りない');
 }
 const phone = await browser.newPage({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
 await phone.goto(url); await phone.waitForSelector('#start:enabled');
@@ -18,10 +18,12 @@ for (const k of Object.keys(TEXT)) {
   await phone.evaluate(() => { document.body.dataset.screen = 'title'; }); await phone.selectOption('#lang', k);
   for (const s of ['title', 'how', 'result']) {
     await phone.evaluate((s) => { document.body.dataset.screen = s; }, s);
+    if (s === 'result') await phone.evaluate((w) => { document.querySelector('#time').textContent = '23.456'; document.querySelector('#word').textContent = w; }, [TEXT[k].early, TEXT[k].late, TEXT[k].inside, TEXT[k].noBrake, TEXT[k].fast].sort((a, b) => b.length - a.length)[0].replace('{m}', 88));
     const over = await phone.evaluate(() => [...document.querySelectorAll('.screen *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -0.5 || r.right > innerWidth + 0.5 || (e.tagName !== 'SELECT' && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')); }).map((e) => e.id || e.tagName));
     if (over.length) bad.push(`${k} ${s} はみ出し ${over}`);
     if (s === 'title') { const hit = await phone.evaluate(() => document.querySelector('h1').getBoundingClientRect().bottom > document.querySelector('#start').getBoundingClientRect().top); if (hit) bad.push(k + ' 題名とボタンが重なる'); }
     if (s === 'how' && /mouse|マウス|ratón|滑鼠|Maus/.test(await phone.textContent('#how'))) bad.push(k + ' スマホにPCの操作が出ている');
+    if (s === 'result' && await phone.evaluate(() => document.querySelector('#map').clientHeight < 200)) bad.push(k + ' 図が小さすぎる');
     if (s === 'how' || (s === 'title' && ['ja', 'en', 'de', 'ta', 'ur', 'ar'].includes(k))) await phone.screenshot({ path: `${dir}/${s === 'how' ? 100 + Object.keys(TEXT).indexOf(k) : Object.keys(TEXT).indexOf(k)}-${k}-${s}.png` });
   }
 }

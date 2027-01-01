@@ -6,6 +6,8 @@ import { loadArt } from './art.js';
 import { loadSound } from './sound.js';
 import { createInput } from './input.js';
 import { loadBest, saveBest, record, ghostAt } from './ghost.js';
+import { createLog, watch, judge, pushOf } from './review.js';
+import { drawMap } from './map.js';
 import { TEXT, RTL, pickLanguage, keepLanguage } from './i18n.js';
 
 const URL_GAME = 'https://techgymjp.github.io/onecorner/';
@@ -17,6 +19,7 @@ let lang = pickLanguage(), T = TEXT[lang], last = null; // last: 結果 { time, 
 const showNote = () => {
   if (!last) return;
   const time = $('time'), note = $('note');
+  const v = last.verdict; $('word').textContent = v ? T[v.kind].replace('{m}', v.meters) : '\u00a0';
   time.className = last.time ? '' : 'words'; time.textContent = last.time ? last.time.toFixed(3) : T.gravel;
   note.className = last.best ? 'best' : ''; note.textContent = '';
   if (last.best) note.textContent = T.best;
@@ -27,6 +30,7 @@ function speak() {
   html.lang = lang; html.dir = RTL.includes(lang) ? 'rtl' : 'ltr'; document.title = T.title;
   document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T[e.dataset.t]; });
   $('steps').replaceChildren(...T.steps[touch ? 0 : 1].map(([a, b]) => { const li = document.createElement('li'), h = document.createElement('b'); h.textContent = a; li.append(h, b); return li; }));
+  $('mapHelp').textContent = T.map[touch ? 0 : 1];
   if (T.titleLines && innerWidth < innerHeight) document.querySelector('h1').textContent = T.titleLines;
   showNote();
 }
@@ -45,7 +49,7 @@ try {
   console.error(e); $('fail').hidden = false; $('fail').textContent = T.fail; throw e;
 }
 const input = createInput(canvas);
-let best = loadBest(), car, prev, path, tick, mode = 'title', clock = 0, stock = 0, frames = [], endAt = 0, raf = 0;
+let best = loadBest(), car, prev, path, tick, mode = 'title', clock = 0, stock = 0, frames = [], endAt = 0, raf = 0, log, turn = 0;
 
 const screen = (name) => { document.body.dataset.screen = name; };
 const pose = () => ({ x: car.x, y: car.y, a: car.a });
@@ -65,7 +69,7 @@ async function run() {
   // 前の走りがもたついていたら、画面を軽くする
   if (frames.length > 90) { const f = [...frames].sort((a, b) => a - b); if (f[f.length >> 1] > 19.5) view.lighten(); }
   frames = [];
-  car = createCar(track); prev = pose(); path = []; tick = 0; stock = 0; last = null; mode = 'run';
+  car = createCar(track); prev = pose(); path = []; tick = 0; stock = 0; last = null; mode = 'run'; log = createLog(); turn++;
   view.reset(); input.begin(); sound.play(); screen('run');
   clock = performance.now(); if (!raf) raf = requestAnimationFrame(frame);
 }
@@ -75,9 +79,18 @@ function finish() {
   if (car.outcome === 'finish') {
     const time = Math.round(car.finishTime * 1000) / 1000, isBest = !best || time < best.time;
     last = { time, diff: best ? time - best.time : 0, best: isBest };
-    if (isBest) { rival = best; best = { time, path }; saveBest(best); }
+    if (isBest) { rival = best; best = { time, path, push: car.pushS }; saveBest(best); }
   } else last = { time: 0 };
-  sound.hush(0.5); showNote(); screen('result');
+  sound.hush(0.5); showNote(); screen('result'); chart(); review(turn, { ...car });
+}
+const chart = () => { const v = last?.verdict; drawMap($('map'), track, { mine: path, past: rival?.path, push: car.pushS, pastPush: rival && pushOf(rival, track), target: v?.target }); };
+// 一言を決める計算。少しずつ進めて、画面を止めない
+async function review(mine, end) {
+  const work = judge(log, end, track);
+  for (let r, t = performance.now(); ;) {
+    r = work.next(); if (r.done) { if (mine === turn && mode === 'after') { last.verdict = r.value; showNote(); chart(); } return; }
+    if (performance.now() - t > 5) { await new Promise((f) => setTimeout(f)); if (mine !== turn) return; t = performance.now(); }
+  }
 }
 let rival = best; // いっしょに走っている相手（記録を更新しても、その走りの間は替えない）
 
@@ -92,7 +105,7 @@ function frame(now) {
     if (mode === 'run') {
       if (tick % CONFIG.ghostEvery === 0) record(path, car);
       if (tick === 0) rival = best;
-      stepCar(car, input.state, track); tick++;
+      watch(log, car, input.state); stepCar(car, input.state, track); tick++;
       if (car.phase === 'gas' && !car.told) { car.told = true; navigator.vibrate?.(18); }
       if (car.outcome) finish();
     } else if (car.outcome === 'finish' && car.v > 4) { // ゴールの後は、流して止まる
@@ -129,7 +142,7 @@ $('shCopy').addEventListener('click', async () => { try { await navigator.clipbo
 $('shClose').addEventListener('click', () => $('shareBox').close());
 $('shareBox').addEventListener('click', (e) => { if (e.target === $('shareBox')) $('shareBox').close(); });
 
-addEventListener('resize', () => { view.resize(); speak(); if (mode === 'title') still(); });
+addEventListener('resize', () => { view.resize(); speak(); if (mode === 'title') still(); if (mode === 'after') chart(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'run') toTitle(); else sound?.hush(0.05); } });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
