@@ -1,0 +1,28 @@
+// 手本の走り方。tools/models.mjs が書く。手では直さない
+export const MODEL_VERSION = 1;
+export const MODELS = {
+  'day-normal': {"brakeAt":60.862,"hard":0.974,"easeAt":109.977,"trail":0,"apex":178.716,"push":236.984,"wide":0.67,"letGo":247.734},
+  'day-heavy': {"brakeAt":60.783,"hard":0.998,"easeAt":113.541,"trail":0,"apex":166.037,"push":237.099,"wide":0.587,"letGo":248.349},
+  'day-light': {"brakeAt":65.484,"hard":0.974,"easeAt":114.675,"trail":0,"apex":174.252,"push":237.415,"wide":0.501,"letGo":248.415},
+  'day-loose': {"brakeAt":54.744,"hard":0.947,"easeAt":119.862,"trail":0,"apex":184.098,"push":239.596,"wide":0.75,"letGo":249.096},
+  'cold-normal': {"brakeAt":52.819,"hard":0.963,"easeAt":108.166,"trail":0,"apex":182.653,"push":233.971,"wide":0.641,"letGo":244.221},
+  'cold-heavy': {"brakeAt":55.703,"hard":0.986,"easeAt":116.279,"trail":0,"apex":173.964,"push":234.586,"wide":0.434,"letGo":245.086},
+  'cold-light': {"brakeAt":53.426,"hard":0.938,"easeAt":104.668,"trail":0,"apex":173.99,"push":237.519,"wide":0.614,"letGo":247.769},
+  'cold-loose': {"brakeAt":43.922,"hard":0.977,"easeAt":112.127,"trail":0,"apex":221.863,"push":230.901,"wide":0.998,"letGo":239.651},
+  'rain-normal': {"brakeAt":40.971,"hard":1,"easeAt":131.463,"trail":0,"apex":222.535,"push":221.845,"wide":1,"letGo":230.095},
+  'rain-heavy': {"brakeAt":39.489,"hard":0.993,"easeAt":128.367,"trail":0,"apex":275.873,"push":220.583,"wide":1,"letGo":229.583},
+  'rain-light': {"brakeAt":40.816,"hard":0.892,"easeAt":122.392,"trail":0.092,"apex":245.385,"push":221.466,"wide":1,"letGo":228.966},
+  'rain-loose': {"brakeAt":34.045,"hard":0.99,"easeAt":148.565,"trail":0,"apex":180.789,"push":225.321,"wide":1,"letGo":232.321},
+  'tail-normal': {"brakeAt":64.322,"hard":1,"easeAt":106.623,"trail":0,"apex":175.091,"push":240.021,"wide":0.607,"letGo":250.521},
+  'tail-heavy': {"brakeAt":54.385,"hard":0.922,"easeAt":108.069,"trail":0,"apex":195.389,"push":236.23,"wide":0.971,"letGo":247.48},
+  'tail-light': {"brakeAt":64.688,"hard":1,"easeAt":111.805,"trail":0.001,"apex":192.345,"push":235.814,"wide":0.751,"letGo":246.314},
+  'tail-loose': {"brakeAt":50.532,"hard":0.88,"easeAt":107.725,"trail":0,"apex":185.95,"push":245.301,"wide":0.986,"letGo":254.801},
+  'head-normal': {"brakeAt":47.834,"hard":0.722,"easeAt":128.184,"trail":0,"apex":182.144,"push":236.701,"wide":1,"letGo":248.451},
+  'head-heavy': {"brakeAt":57.075,"hard":0.991,"easeAt":106.841,"trail":0,"apex":174.894,"push":235.983,"wide":0.642,"letGo":247.233},
+  'head-light': {"brakeAt":59.248,"hard":0.961,"easeAt":117.342,"trail":0.001,"apex":176.329,"push":234.821,"wide":0.695,"letGo":246.571},
+  'head-loose': {"brakeAt":49.885,"hard":0.998,"easeAt":113.87,"trail":0,"apex":205.688,"push":233.586,"wide":0.992,"letGo":242.836},
+  'dusk-normal': {"brakeAt":60.862,"hard":0.974,"easeAt":109.977,"trail":0,"apex":178.716,"push":236.984,"wide":0.67,"letGo":247.734},
+  'dusk-heavy': {"brakeAt":60.783,"hard":0.998,"easeAt":113.541,"trail":0,"apex":166.037,"push":237.099,"wide":0.587,"letGo":248.349},
+  'dusk-light': {"brakeAt":65.484,"hard":0.974,"easeAt":114.675,"trail":0,"apex":174.252,"push":237.415,"wide":0.501,"letGo":248.415},
+  'dusk-loose': {"brakeAt":54.744,"hard":0.947,"easeAt":119.862,"trail":0,"apex":184.098,"push":239.596,"wide":0.75,"letGo":249.096},
+};

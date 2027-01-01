@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { CONFIG } from '../js/config.js';
 import { engineAccel } from '../js/physics.js';
 import { track, drive, search, timeAt } from './driver.mjs';
+import { makeRule, createCar, stepCar } from '../js/physics.js';
+import { MODELS, MODEL_VERSION } from '../js/models.js';
+import { climb, inARow } from '../js/progress.js';
 import { createLog, watch, judgeNow } from '../js/review.js';
 const C = track.corner, best = [1, 2, 3].map((seed) => search({}, undefined, { seed, rounds: 1200 })).sort((a, b) => a.time - b.time)[0];
 
@@ -40,4 +43,32 @@ test('一言どおりに離す場所を直すと、必ず速くなる', () => {
     const plan = { ...best.plan, brakeAt: best.plan.brakeAt + b, letGo: best.plan.push + d }, { r, v } = say(plan); if (!v.meters) continue;
     assert.ok(drive({ ...plan, letGo: v.target }).time < r.time, `${b} ${d} ${JSON.stringify(v)}`);
   }
+});
+
+// 条件と手本
+const every = Object.keys(CONFIG.weather).flatMap((w) => Object.keys(CONFIG.cars).map((c) => [w, c]));
+test('手本は、どの天気と車でも砂利に出ず、ブレーキ1回で完走する', () => {
+  assert.equal(MODEL_VERSION, CONFIG.version); assert.equal(Object.keys(MODELS).length, every.length);
+  for (const [w, c] of every) { const r = drive(MODELS[`${w}-${c}`], { rule: makeRule(track, w, c) }); assert.equal(r.car.outcome, 'finish', w + c); assert.ok(!r.car.again && !r.car.strayed, w + c); }
+});
+test('条件で、走りが変わる', () => {
+  const t = (w, c) => drive(MODELS[`${w}-${c}`], { rule: makeRule(track, w, c) }).time;
+  assert.ok(t('rain', 'normal') > t('day', 'normal') + 0.5); assert.ok(t('cold', 'normal') > t('day', 'normal')); assert.ok(t('tail', 'normal') < t('day', 'normal')); assert.ok(t('head', 'normal') > t('day', 'normal'));
+  const r = drive(MODELS['day-normal'], { rule: makeRule(track, 'rain') }); assert.ok(r.time > t('rain', 'normal'), '晴れの走りのままでは、雨で勝てない');
+});
+test('ブレーキの踏み直しを見分ける', () => {
+  const go = (pump) => { const r = makeRule(track), car = createCar(track, r); for (let i = 0; i < 400; i++) stepCar(car, { touching: true, brake: pump && i > 120 && i < 170 ? 0.1 : 0.7, steer: 0 }, track); return car.again; };
+  assert.equal(go(false), false); assert.equal(go(true), true);
+});
+
+// 段
+test('段: 条件を順に満たすと上がり、砂利では上がらない', () => {
+  const none = { rank: 0, run: [] }, M = 22;
+  assert.equal(climb(none, { time: 0 }, M).rank, 0); assert.equal(climb(none, { time: 25, again: true }, M).rank, 1); assert.equal(climb(none, { time: 25, strayed: true }, M).rank, 2);
+  assert.equal(climb(none, { time: 25 }, M).rank, 3); assert.equal(climb(none, { time: 22.15 }, M).rank, 4); assert.equal(climb(none, { time: 21.9 }, M).rank, 5);
+});
+test('段: 神は、続けて10回そろえた時だけ。1回でも外すと数え直し', () => {
+  let r = { rank: 5, run: [] }; for (let i = 0; i < 9; i++) r = climb(r, { time: 22 + (i % 2) * 0.05 }, 22); assert.equal(r.rank, 5);
+  assert.equal(climb(r, { time: 22.02 }, 22).rank, 6); assert.equal(climb(r, { time: 0 }, 22).run.length, 0);
+  assert.equal(climb(r, { time: 22.1 }, 22).rank, 5); assert.equal(inARow([22, 22.01, 22.1, 22.12]), 2);
 });

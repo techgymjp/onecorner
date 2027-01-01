@@ -1,7 +1,7 @@
 // 見た目。実在のコースの景色、縁石の色、看板は使わない。
 // 本物らしさは写真素材と焼き込みの光で出し、計算の重い影や鏡は使わない（スマホで軽く動かすため）。
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCar, paintMaterial, ghostMaterial } from './car.js';
+import { buildCar, paintMaterial, ghostMaterial, LOOKS } from './car.js';
 
 const smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -10,8 +10,15 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // 丘。左（出口の方）へ行くほど上がり、直線の途中からゆるく下る
 export const hill = (x) => 6.5 * smooth((-x - 45) / 150) - 9 * smooth((-x - 260) / 900);
 
-const SUN = -0.58; // 太陽の方角。車の右後ろから照らす
-const KERB = ['#1c7480', '#e9e2d0'], HAZE = '#b9c3cf';
+// 天気ごとの見え方。az=太陽の方角（−0.58 は車の右後ろ、3.5 は出口の正面）, el=高さ, shade=影の濃さ
+const LOOK = {
+  day: { haze: '#b9c3cf', near: 220, far: 1900, tint: '#ffffff', sun: '#fff1dc', power: 3.1, fill: 0.7, az: -0.58, el: 0.8, shade: 1, wet: 0, tone: '#aeb8c4' },
+  cold: { haze: '#c6c6ca', near: 40, far: 620, tint: '#c3cad6', sun: '#f4eee8', power: 1.5, fill: 1.3, az: -0.58, el: 0.6, shade: 0.35, wet: 0.16, tone: '#c9ccd2' },
+  rain: { haze: '#8b9097', near: 30, far: 620, tint: '#8a9199', sun: '#dfe6ee', power: 0.9, fill: 1.25, az: -0.58, el: 0.9, shade: 0.3, wet: 1, tone: '#98a1ab' },
+  wind: { haze: '#9aa1a9', near: 160, far: 1700, tint: '#dfe2e4', sun: '#fff3e2', power: 2.3, fill: 0.9, az: -0.58, el: 0.8, shade: 0.7, wet: 0, tone: '#99a3ae' },
+  dusk: { haze: '#d9b48c', near: 90, far: 1300, tint: '#d99f78', sun: '#ffb46a', power: 2.8, fill: 0.55, az: 3.5, el: 0.12, shade: 0.75, wet: 0.1, tone: '#f2bd85', glare: 1 },
+};
+const KERB = ['#1c7480', '#e9e2d0'], HAZE = LOOK.day.haze;
 let seed = 11;
 const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
@@ -30,25 +37,29 @@ export function createScene(canvas, track, light, art) {
   for (const k of ['road', 'gravel', 'grass']) art[k].anisotropy = aniso;
 
   // 車を照らす光。空の写真を映り込みにも使う
-  art.mirror.mapping = THREE.EquirectangularReflectionMapping;
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(art.mirror).texture; pm.dispose();
-  const el = 0.8, sun = new THREE.DirectionalLight('#fff1dc', 3.1); sun.position.set(Math.cos(SUN) * Math.cos(el), Math.sin(el), -Math.sin(SUN) * Math.cos(el)); scene.add(sun, new THREE.HemisphereLight('#cfe0f5', '#6d6a58', 0.7));
+  const pm = new THREE.PMREMGenerator(renderer), mirrors = {}, sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight('#cfe0f5', '#6d6a58', 1); scene.add(sun, fill);
+  // 天気で変わる値。すべての景色の材料が、同じものを見る
+  const now = { wet: { value: 0 }, tone: { value: new THREE.Color() }, time: { value: 0 } }, tinted = []; let SUN = LOOK.day.az, look = LOOK.day, windy = 0;
 
   const mesh = (geo, mat, order = 0) => { const m = new THREE.Mesh(geo, mat); m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = order; scene.add(m); return m; };
-  const flat = (o, layer = 0) => new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, ...(layer ? { polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 3 } : {}), ...o });
+  const flat = (o, layer = 0) => { const m = new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, ...(layer ? { polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 3 } : {}), ...o }); tinted.push([m, m.color.clone()]); return m; };
   // 地面。同じ写真を大きさを変えて重ね、くり返しの模様を消す
   function ground(o, layer, { avg, far, mix = 0.45, sheen = 0, extra = '' }) {
     const m = flat(o, layer);
     m.onBeforeCompile = (s) => {
+      s.uniforms.wet = now.wet; s.uniforms.tone = now.tone;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <map_fragment>', `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float wet; uniform vec3 tone;').replace('#include <map_fragment>', `
         vec3 near = texture2D(map, vMapUv).rgb, wide = texture2D(map, vMapUv.yx * ${far.toFixed(3)} + .37).rgb;
         float patchy = dot(textureLod(map, vW.xz * .0041 + .2, 4.).rgb + textureLod(map, vW.zx * .0117, 4.).rgb, vec3(.1667));
         const float base = ${avg.toFixed(4)};
         vec3 g = mix(near, wide, ${mix.toFixed(2)}) * (1. + clamp((patchy - base) / base * 1.6, -.22, .22));
         ${extra}
         diffuseColor.rgb *= g;
-        ${sheen ? `vec3 ray = normalize(vW - cameraPosition); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42,.47,.54), ${sheen.toFixed(2)} * pow(1. - abs(ray.y), 9.));` : ''}`);
+        ${sheen ? `vec3 ray = normalize(vW - cameraPosition); 
+        float outerDry = smoothstep(.4, 3.6, -vMapUv.x * 3.4), soak = wet * (1. - .55 * outerDry), pool = smoothstep(.35, .75, patchy / base - .45);
+        diffuseColor.rgb *= 1. - .5 * soak; float lay = pow(1. - abs(ray.y), 9.);
+        diffuseColor.rgb = mix(diffuseColor.rgb, tone, min(.92, ${sheen.toFixed(2)} * lay + soak * (.1 + .25 * pool) * pow(1. - abs(ray.y), 3.) + soak * .3 * lay));` : ''}`);
     };
     m.customProgramCacheKey = () => [far, mix, sheen, extra].join(); return m;
   }
@@ -137,6 +148,8 @@ export function createScene(canvas, track, light, art) {
     for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(60,50,40,${rand() * 0.12})`; c.fillRect(rand() * w, 18 + rand() * 50, 2 + rand() * 20, 2); } c.fillStyle = '#54595b'; c.fillRect(128, 18, 1, 56);
   }, { aniso });
   const wire = canvasMap(128, 128, (c, w, h) => { c.strokeStyle = 'rgba(190,196,200,.55)'; c.lineWidth = 1.6; for (let i = -8; i < 16; i++) { c.beginPath(); c.moveTo(i * 16, 0); c.lineTo(i * 16 + h, h); c.moveTo(i * 16, h); c.lineTo(i * 16 + h, 0); c.stroke(); } });
+  // 旗。風の向きと強さが分かる
+  const cloth = { dir: { value: new THREE.Vector2(1, 0) }, strong: { value: 0.3 } };
   const right = (s) => -(track.halfWidth(s) + Math.max(17, outer(s) + 6)), left = (s) => track.halfWidth(s) + 15;
   const railMat = flat({ map: rail, alphaTest: 0.5 }), wireMat = flat({ map: wire, transparent: true, depthWrite: false }), end = last - 60;
   wall(0, C.start - 70, 8, left, 0, 1.05, 4, railMat); wall(C.end + 30, end, 8, left, 0, 1.05, 4, railMat); wall(0, end, 6, right, 0, 1.05, 4, railMat);
@@ -191,6 +204,7 @@ export function createScene(canvas, track, light, art) {
   }
 
   // ---- 林と木 ----
+  let treeMat, treeShade, castTrees, glare;
   art.forest.anisotropy = aniso;
   const woods = (k) => flat({ map: art.forest, alphaTest: 0.3, alphaToCoverage: true, color: new THREE.Color(k * 1.25, k * 1.3, k * 1.15) });
   wall(0, end, 10, (s) => right(s) - 46, -0.5, 13.5, 88, woods(1.35)); wall(C.end + 90, end, 10, (s) => left(s) + 34, -0.5, 12.5, 82, woods(1.35));
@@ -207,43 +221,44 @@ export function createScene(canvas, track, light, art) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = spots.length;
     const A = [], B = [], D = []; for (const [x, y, z, h, k, f, l] of spots) { const r = art.info.trees[kinds[k]]; A.push(x, y, z, h); B.push(...r); D.push(f * h * (r[2] * 2) / r[3], f, l * (k > 3 ? 1.5 : 1.12)); }
     g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); g.setAttribute('rect', new THREE.InstancedBufferAttribute(new Float32Array(B), 4)); g.setAttribute('look', new THREE.InstancedBufferAttribute(new Float32Array(D), 3));
-    mesh(g, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, fog: true, toneMapped: false, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null } }]),
+    treeMat = mesh(g, new THREE.ShaderMaterial({
+      side: THREE.DoubleSide, fog: true, toneMapped: false, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null }, tint: { value: new THREE.Color(1, 1, 1) } }]),
       vertexShader: `attribute vec4 spot, rect; attribute vec3 look; varying vec2 vU; varying float vL;
         #include <fog_pars_vertex>
         void main(){ vec3 away = spot.xyz - cameraPosition; vec2 r = normalize(vec2(-away.z, away.x)); vec3 p = spot.xyz + vec3(r.x, 0., r.y) * position.x * abs(look.x) + vec3(0., position.y * spot.w, 0.);
         vU = rect.xy + vec2(look.y > 0. ? position.x + .5 : .5 - position.x, position.y) * rect.zw; vL = look.z * mix(.75, 1.05, position.y); vec4 mvPosition = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
         }`,
-      fragmentShader: `uniform sampler2D map; varying vec2 vU; varying float vL;
+      fragmentShader: `uniform sampler2D map; uniform vec3 tint; varying vec2 vU; varying float vL;
         #include <common>
         #include <fog_pars_fragment>
-        void main(){ vec4 c = texture2D(map, vU); if (c.a < .32) discard; gl_FragColor = vec4(c.rgb * vL, 1.);
+        void main(){ vec4 c = texture2D(map, vU); if (c.a < .32) discard; gl_FragColor = vec4(c.rgb * vL * tint, 1.);
         #include <colorspace_fragment>
         #include <fog_fragment>
         }`,
-    })).material.uniforms.map.value = art.trees;
+    })).material; treeMat.uniforms.map.value = art.trees;
     // 木の影
     const blob = canvasMap(64, 64, (c) => { for (let i = 0; i < 60; i++) { const x = 32 + (rand() - 0.5) * 36, y = 32 + (rand() - 0.5) * 36, r = 5 + rand() * 8, q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(8,14,6,.2)'); q.addColorStop(1, 'rgba(8,14,6,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); } }, { repeat: false });
-    const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), flat({ map: blob, transparent: true, depthWrite: false }, 2), spots.length), o = new THREE.Object3D();
-    spots.forEach(([x, , z, h, k], i) => { const l = h * 0.75; o.position.set(x - Math.cos(SUN) * l * 0.55, hill(x - Math.cos(SUN) * l * 0.55) + 0.05, z + Math.sin(SUN) * l * 0.55); o.rotation.y = SUN; o.scale.set(l * 1.5, 1, h * (k > 3 ? 0.5 : 0.95)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+    treeShade = flat({ map: blob, transparent: true, depthWrite: false }, 2); const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), treeShade, spots.length), o = new THREE.Object3D();
+    castTrees = () => { const long = Math.min(2.6, 0.62 / Math.tan(look.el) + 0.15); spots.forEach(([x, , z, h, k], i) => { const l = h * long; o.position.set(x - Math.cos(SUN) * l * 0.55, hill(x - Math.cos(SUN) * l * 0.55) + 0.05, z + Math.sin(SUN) * l * 0.55); o.rotation.y = SUN; o.scale.set(l * 1.5, 1, h * (k > 3 ? 0.5 : 0.95)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true; };
     m.frustumCulled = false; m.renderOrder = -4; scene.add(m);
   }
 
   // ---- 空と遠い山（カメラと一緒に動く） ----
-  const far = new THREE.Group(); scene.add(far);
+  const far = new THREE.Group(), peaks = []; let skyMat, skyBall; scene.add(far);
   {
-    art.sky.generateMipmaps = false; art.sky.minFilter = THREE.LinearFilter;
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(2300, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ map: art.sky, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
-    const u = art.info.sun.u * Math.PI * 2; sky.rotation.y = Math.atan2(-Math.sin(u), -Math.cos(u)) * -1 + SUN; sky.position.y = -25; sky.renderOrder = -20; far.add(sky);
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(2300, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), skyMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+    skyBall = sky; sky.position.y = -25; sky.renderOrder = -20; far.add(sky);
     [['#93a5b8', 2150, 175, 1.7, 0.5], ['#74899a', 1950, 105, 4.1, 0.75], ['#5d7568', 1750, 60, 2.3, 1]].forEach(([color, r, tall, ph], k) => {
       const P = [], I = [], K = [], n = 220, a = new THREE.Color(color), b = new THREE.Color(HAZE);
       for (let i = 0; i <= n; i++) {
         const t = (i / n) * Math.PI * 2, h = tall * (0.45 + 0.28 * Math.sin(t * 3 + ph) + 0.16 * Math.sin(t * 7 + ph * 2) + 0.08 * Math.sin(t * 17 + ph) + 0.035 * Math.sin(t * 41) + 0.02 * Math.sin(t * 90 + ph));
         P.push(Math.cos(t) * r, -40, Math.sin(t) * r, Math.cos(t) * r, Math.max(6, h), Math.sin(t) * r); K.push(b.r, b.g, b.b, a.r, a.g, a.b); if (i) I.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
       }
-      const q = new THREE.Mesh(shape(P, null, I, K), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, depthWrite: false, toneMapped: false })); q.renderOrder = -19 + k; far.add(q);
+      const q = new THREE.Mesh(shape(P, null, I, K), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, depthWrite: false, toneMapped: false })); q.renderOrder = -19 + k; far.add(q); peaks.push([q, a]);
     });
+    // 夕日のまぶしさ
+    glare = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending, map: canvasMap(256, 256, (c) => { const g = c.createRadialGradient(128, 128, 0, 128, 128, 128); [[0, 'rgba(255,244,214,1)'], [0.045, 'rgba(255,232,180,.95)'], [0.1, 'rgba(255,186,110,.5)'], [0.35, 'rgba(255,150,80,.18)'], [1, 'rgba(255,130,60,0)']].forEach(([t, k]) => g.addColorStop(t, k)); c.fillStyle = g; c.fillRect(0, 0, 256, 256); }, { repeat: false }) })); glare.renderOrder = 9; far.add(glare);
   }
 
   // ---- 車 ----
@@ -257,7 +272,8 @@ export function createScene(canvas, track, light, art) {
   }, { repeat: false }) }, 6)); shade.renderOrder = 0; me.add(tilt, shade); scene.add(me);
   const ghost = new THREE.Group(), veil = ghostMaterial(), deep = new THREE.MeshBasicMaterial({ colorWrite: false });
   for (const [mat, order] of [[deep, 1], [veil, 2]]) { const m = new THREE.Mesh(model.whole, mat); m.renderOrder = order; ghost.add(m); } // 先に奥行きだけ描き、中が透けないようにする
-  scene.add(ghost); for (const o of [me, ghost]) o.rotation.order = 'YXZ';
+  const model2 = new THREE.Group(), gold = ghostMaterial('#e0a020', '#fff3c4'); for (const [mat, order] of [[deep, 1], [gold, 2]]) { const m = new THREE.Mesh(model.whole, mat); m.renderOrder = order; model2.add(m); } // 手本の車
+  scene.add(ghost, model2); for (const o of [me, ghost, model2]) o.rotation.order = 'YXZ';
 
   // 砂ぼこりとタイヤの煙。広がりながら消える
   const N = light ? 44 : 70, dust = { p: new Float32Array(N * 3), c: new Float32Array(N * 4), z: new Float32Array(N), v: new Float32Array(N * 3), life: new Float32Array(N), next: 0, due: 0 };
@@ -267,6 +283,24 @@ export function createScene(canvas, track, light, art) {
     fragmentShader: 'varying vec4 c; void main(){ vec2 q = gl_PointCoord - .5; float r = length(q) * 2.; float a = smoothstep(1., .1, r) * (.8 + .2 * sin(q.x * 17. + c.a * 9.) * sin(q.y * 15.)); gl_FragColor = vec4(c.rgb, c.a * a); }' }));
   puff.frustumCulled = false; puff.renderOrder = 3; scene.add(puff);
 
+  // 雨粒。カメラのまわりだけに降らせる
+  const drops = light ? 340 : 700, rain = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time: now.time, eye: { value: new THREE.Vector3() }, run: { value: new THREE.Vector3() } },
+    vertexShader: 'attribute float end; uniform float time; uniform vec3 eye, run; varying float a; void main(){ vec3 size = vec3(26., 15., 26.); vec3 p = position * size; p.y -= time * 19.; p = mod(p - eye, size) - size * .5 + eye; p += (vec3(0., 19., 0.) + run) * end * .022; a = .34 * (1. - end); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }',
+    fragmentShader: 'varying float a; void main(){ gl_FragColor = vec4(.86, .9, .95, a + .05); }' }));
+  { const P = [], E = []; for (let i = 0; i < drops; i++) { const q = [rand(), rand(), rand()]; P.push(...q, ...q); E.push(0, 1); } rain.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); rain.geometry.setAttribute('end', new THREE.Float32BufferAttribute(E, 1)); rain.frustumCulled = false; rain.renderOrder = 4; scene.add(rain); }
+  // 旗の柱と布
+  {
+    const poles = [], root = [], U = [], K = [], I = [], spots = [[C.start - 110, 13], [C.start - 60, 13], [C.end + 60, 13], [C.end + 110, 13], [C.end + 160, 13], [C.end + 420, 13], [C.end + 470, 13], [track.finish - 30, 13]];
+    for (const [s, n] of spots) {
+      const p = track.at(s, n), y = hill(p.x), c1 = new THREE.Color(KERB[0]), c2 = new THREE.Color('#e8431c'), b = root.length / 3; poles.push([box(0.09, 6.4, 0.09), '#d5d8da', p.x, y + 3.2, -p.y]);
+      for (let i = 0; i <= 8; i++) for (let j = 0; j <= 1; j++) { root.push(p.x, y + 5, -p.y); U.push(i / 8, j); const c = i < 4 ? c1 : c2; K.push(c.r, c.g, c.b); }
+      for (let i = 0; i < 8; i++) { const a = b + i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const m = new THREE.Mesh(join(poles), solid); m.matrixAutoUpdate = false; m.frustumCulled = false; scene.add(m);
+    const f = flat({ vertexColors: true }); f.onBeforeCompile = (s) => { Object.assign(s.uniforms, { time: now.time, dir: cloth.dir, strong: cloth.strong }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float time, strong; uniform vec2 dir; attribute vec2 flag;').replace('#include <begin_vertex>', 'float w = sin(flag.x * 7. - time * (4. + 9. * strong)) * .22 * flag.x; vec3 transformed = position + vec3(dir.x, 0., dir.y) * flag.x * 2.1 * (.25 + .75 * strong) + vec3(-dir.y, 0., dir.x) * w + vec3(0., flag.y * 1.3 - flag.x * 1.5 * (1. - strong), 0.);'); };
+    const g = shape(root, null, I, K); g.setAttribute('flag', new THREE.Float32BufferAttribute(U, 2)); mesh(g, f);
+  }
+
   const cam = { yaw: Math.PI / 2, fov: 62, back: 6.6, ready: false }; let spin = 0, bump = 0, bumpV = 0;
   const slope = (x, a) => Math.atan((hill(x + Math.cos(a)) - hill(x - Math.cos(a))) / 2);
   const set = (o, x, y, a) => { o.position.set(x, hill(x) + 0.05, -y); o.rotation.set(slope(x, a), a - Math.PI / 2, 0); };
@@ -274,14 +308,33 @@ export function createScene(canvas, track, light, art) {
   const resize = () => { W = innerWidth; H = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); };
   resize();
 
+  const tint = new THREE.Color();
   return {
-    resize, renderer,
+    resize, renderer, raining: () => rain.visible,
+    // 空と光を入れ替える
+    setWeather(weather, art2) {
+      look = LOOK[art2.id]; SUN = look.az; windy = { tail: 1, head: -1 }[weather] || 0; tint.set(look.tint);
+      const { sky, mirror } = art2; sky.generateMipmaps = false; sky.minFilter = THREE.LinearFilter; skyMat.map = sky; skyMat.needsUpdate = true;
+      if (!mirrors[art2.id]) { mirror.mapping = THREE.EquirectangularReflectionMapping; mirrors[art2.id] = pm.fromEquirectangular(mirror).texture; } scene.environment = mirrors[art2.id];
+      const u = art.info.sun[art2.id].u * Math.PI * 2; skyBall.rotation.y = -Math.atan2(-Math.sin(u), -Math.cos(u)) + SUN;
+      scene.background.set(look.haze); scene.fog.color.set(look.haze); scene.fog.near = look.near; scene.fog.far = look.far;
+      sun.color.set(look.sun); sun.intensity = look.power; fill.intensity = look.fill; sun.position.set(Math.cos(SUN) * Math.cos(look.el), Math.sin(look.el), -Math.sin(SUN) * Math.cos(look.el));
+      for (const [m, c] of tinted) m.color.copy(c).multiply(tint); treeMat.uniforms.tint.value.copy(tint); shade.material.opacity = 0.45 + 0.55 * look.shade;
+      // 遠い山は、もやの色に寄せる
+      const haze = new THREE.Color(look.haze), c = new THREE.Color();
+      for (const [q, a] of peaks) { const k = q.geometry.attributes.color; c.copy(a).multiply(tint).lerp(haze, look.far < 700 ? 0.86 : 0); for (let i = 0; i < k.count; i += 2) { k.setXYZ(i, haze.r, haze.g, haze.b); k.setXYZ(i + 1, c.r, c.g, c.b); } k.needsUpdate = true; }
+      now.wet.value = look.wet; now.tone.value.set(look.tone); rain.visible = weather === 'rain'; castTrees(); treeShade.opacity = look.shade;
+      glare.visible = !!look.glare; if (look.glare) { const e = 0.1; glare.position.set(Math.cos(SUN) * Math.cos(e), Math.sin(e), -Math.sin(SUN) * Math.cos(e)).multiplyScalar(1800); glare.lookAt(0, 0, 0); }
+      const to = track.at(C.end + 50).a + (windy < 0 ? Math.PI : 0); cloth.dir.value.set(Math.cos(to), -Math.sin(to)); cloth.strong.value = windy ? 1 : weather === 'rain' ? 0.25 : 0.4;
+    },
+    setCar(kind) { const u = paint.userData.look, [a, b, c] = LOOKS[kind]; u.cBase.value.set(a); u.cHot.value.set(b); u.cTeal.value.set(c); },
     // 重い端末では、次の走りから画面の細かさを下げる
     lighten() { if (ratio <= 0.8) return false; ratio = Math.max(0.8, ratio * 0.8); resize(); return true; },
     get ratio() { return ratio; },
     reset() { cam.ready = false; dust.life.fill(0); dust.c.fill(0); dg.attributes.color.needsUpdate = true; },
-    // pose: {x,y,a}, car: 物理の状態, other: 昨日の自分 {x,y,a} か null, wide: 題名と紹介画像用の、引いた眺め
-    draw(pose, car, other, dt, wide) {
+    // pose: {x,y,a}, car: 物理の状態, other: 昨日の自分 {x,y,a} か null, guide: 手本の車 か null, wide: 題名と紹介画像用の、引いた眺め
+    draw(pose, car, other, guide, dt, wide) {
+      now.time.value = (now.time.value + dt) % 1000;
       set(me, pose.x, pose.y, pose.a);
       const calm = Math.min(1, car.v / 12), gas = car.phase === 'gas';
       // 路面の細かい凹凸で、車体が小さく震える
@@ -293,12 +346,12 @@ export function createScene(canvas, track, light, art) {
       const away = pose.a + slip - SUN; shade.position.set(-Math.sin(away) * 0.3, 0.012, Math.cos(away) * 0.3);
       lampMat.color.set(car.brake > 0 ? '#ff2a14' : '#3a0805');
 
-      ghost.visible = !!other;
-      if (other) {
+      for (const [who, o, skin, lane] of [[ghost, other, veil, guide ? 3 : 3.6], [model2, guide, gold, 5.9]]) {
+        who.visible = !!o; if (!o) continue;
         // 直線では重ならないよう、左の車線に寄せて見せる（道のり方向の位置は記録のまま）
-        const q = track.locate(other.x, other.y, other.s), out = 3.6 * smooth((q.s - C.end + 10) / 90);
-        set(ghost, other.x - Math.sin(q.a) * out, other.y + Math.cos(q.a) * out, other.a);
-        veil.uniforms.alpha.value = 0.22 + 0.6 * smooth((Math.hypot(ghost.position.x - me.position.x, ghost.position.z - me.position.z) - 0.8) / 2.6);
+        const q = track.locate(o.x, o.y, o.s), out = lane * smooth((q.s - C.end + 10) / 90);
+        set(who, o.x - Math.sin(q.a) * out, o.y + Math.cos(q.a) * out, o.a);
+        skin.uniforms.alpha.value = 0.22 + 0.6 * smooth((Math.hypot(who.position.x - me.position.x, who.position.z - me.position.z) - 0.8) / 2.6);
       }
 
       // カメラ。曲がる先を少しのぞく
@@ -317,7 +370,8 @@ export function createScene(canvas, track, light, art) {
       camera.fov = cam.fov; camera.updateProjectionMatrix(); far.position.set(camera.position.x, camera.position.y, camera.position.z);
       puff.material.uniforms.k.value = (H * ratio) / (2 * Math.tan((cam.fov * Math.PI) / 360));
 
-      const stony = car.off > 0 && car.v > 2, smoky = stony ? 1 : car.slide > 0.1 && car.v > 15 ? 0.3 : 0;
+      if (rain.visible) { rain.material.uniforms.eye.value.copy(camera.position); rain.material.uniforms.run.value.set(-Math.cos(pose.a) * car.v, 0, Math.sin(pose.a) * car.v); }
+      const stony = car.off > 0 && car.v > 2, spray = look === LOOK.rain && car.v > 12, smoky = stony || spray ? 1 : car.slide > 0.1 && car.v > 15 ? 0.3 : 0;
       dust.due -= dt;
       if (smoky && dust.due <= 0) {
         dust.due = 0.022; const i = dust.next = (dust.next + 1) % N, r = Math.random() < 0.5 ? -0.77 : 0.77, b = stony ? 1.7 : car.phase === 'brake' ? -1.7 : 1.7;
@@ -333,6 +387,6 @@ export function createScene(canvas, track, light, art) {
       for (const a of ['position', 'color', 'size']) dg.attributes[a].needsUpdate = true;
       renderer.render(scene, camera);
     },
-    warmUp() { ghost.visible = puff.visible = true; for (const t of Object.values(art)) if (t.isTexture) renderer.initTexture(t); renderer.compile(scene, camera); },
+    warmUp() { const was = [rain.visible, glare.visible]; ghost.visible = model2.visible = puff.visible = rain.visible = glare.visible = true; for (const t of Object.values(art)) if (t.isTexture) renderer.initTexture(t); renderer.compile(scene, camera); [rain.visible, glare.visible] = was; },
   };
 }

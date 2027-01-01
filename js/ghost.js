@@ -1,12 +1,12 @@
 // 昨日の自分。いちばん良い走りを、この端末の中だけに残す
 import { CONFIG } from './config.js';
-const KEY = `onecorner.best.v${CONFIG.version}`;
+const KEY = (k) => `onecorner.best.v${CONFIG.version}${k === 'day-normal' ? '' : `.${k}`}`; // 条件ごとに分ける
 const HZ = CONFIG.step * CONFIG.ghostEvery;
 
-export function loadBest() {
-  try { const b = JSON.parse(localStorage.getItem(KEY)); return b && b.time > 0 && Array.isArray(b.path) && b.path.length > 9 ? b : null; } catch { return null; }
+export function loadBest(key) {
+  try { const b = JSON.parse(localStorage.getItem(KEY(key))); return b && b.time > 0 && Array.isArray(b.path) && b.path.length > 9 ? b : null; } catch { return null; }
 }
-export function saveBest(b) { try { localStorage.setItem(KEY, JSON.stringify(b)); } catch { /* 残せない端末でも遊べる */ } }
+export function saveBest(key, b) { try { localStorage.setItem(KEY(key), JSON.stringify(b)); } catch { /* 残せない端末でも遊べる */ } }
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 export const record = (path, car) => { path.push(r3(car.x), r3(car.y), Math.round(car.a * 1e4) / 1e4, r3(car.s)); };

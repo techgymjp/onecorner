@@ -82,5 +82,15 @@ for layer, (shade, tall) in enumerate([(.42, .96), (.6, .84), (.82, .7)]):
 fl = np.clip((np.arange(FH) - FH * .55) / (FH * .2), 0, 1)[:, None, None]; under = np.array([.055, .075, .03]); al = fo[..., 3:]
 fo = np.concatenate([fo[..., :3] + under * (1 - al), np.maximum(al, fl)], -1)  # 根元は暗くふさぐ
 Image.fromarray((fo.clip(0, 1) * 255).astype('uint8'), 'RGBA').save(f'{OUT}/forest.webp', quality=76, alpha_quality=80, exact=True)
-json.dump({'sun': sun, 'trees': rects}, open(f'{OUT}/info.json', 'w')); print(sun, rects)
+# 天気ごとの空
+SKIES = {'cold': 'kloofendal_misty_morning_puresky', 'rain': 'kloofendal_overcast_puresky', 'wind': 'farm_field_puresky', 'dusk': 'qwantani_sunset_puresky'}
+def other(k):
+    im = Image.open(get(f'https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/{SKIES[k]}.jpg', f'sky_{k}.jpg')).convert('RGB'); a = arr(im.resize((1024, 512)))
+    lum = np.asarray(Image.fromarray((a.min(-1) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(4)), np.float32)[:262]; y, x = np.unravel_index(lum.argmax(), lum.shape)
+    im.crop((0, 0, im.width, im.height // 2)).resize((3072, 768), Image.LANCZOS).save(f'{OUT}/sky_{k}.jpg', quality=78)
+    e = arr(im.resize((512, 256))); e[128:] = np.array([.30, .31, .29]) * (.5 + e[:128].mean() * .9); save(e, f'mirror_{k}.jpg', 85)
+    return k, {'u': round(float(x) / 1024, 4), 'elevation': round(90 - float(y) / 512 * 180, 1), 'horizon': [round(float(v), 3) for v in arr(im)[int(im.height * .47):int(im.height * .495)].mean((0, 1))]}
+with ThreadPoolExecutor(4) as ex: suns = {'day': sun, **dict(ex.map(other, SKIES))}
+suns['dusk']['elevation'] = 6  # 雲の明るさに引かれるので、目で見て合わせた値
+json.dump({'sun': suns, 'trees': rects}, open(f'{OUT}/info.json', 'w')); print(sun, rects)
 print({f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in os.listdir(OUT)}, 'KB')

@@ -62,7 +62,7 @@ function join(list) {
     const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = g.attributes.normal;
     for (let i = 0; i < p.count; i += 3) {
       const m = [0, 1, 2].map((j) => (p.getComponent(i, j) + p.getComponent(i + 1, j) + p.getComponent(i + 2, j)) / 3), hit = typeof color === 'function' ? color(...m) : color;
-      const [col, ro = rough, me = metal, zone = 0] = Array.isArray(hit) ? hit : [hit]; c.set(col);
+      const [col, ro = rough, me = metal, zone = { [C.hot]: 4, [C.teal]: 5, [C.ivory]: 6 }[Array.isArray(hit) ? hit[0] : hit] || 0] = Array.isArray(hit) ? hit : [hit]; c.set(col);
       for (let j = 0; j < 3; j++) { P.push(p.getX(i + j), p.getY(i + j), p.getZ(i + j)); N.push(n.getX(i + j), n.getY(i + j), n.getZ(i + j)); K.push(c.r, c.g, c.b); S.push(ro, me, zone); }
     }
   }
@@ -128,11 +128,16 @@ export function buildCar(light) {
 }
 
 // 頂点ごとに、つやと金属らしさを変えられる塗装
+export const LOOKS = { // 車の種類ごとの配色: 地、差し色、帯
+  normal: ['#f4efe2', '#e8431c', '#0f6e7c'], heavy: ['#22313f', '#d9a441', '#e9e2d0'], light: ['#e9c63a', '#1d2024', '#f4efe2'], loose: ['#7d1f33', '#f4efe2', '#1d2024'],
+};
 export function paintMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.15 });
+  const u = m.userData.look = { cBase: { value: new THREE.Color() }, cHot: { value: new THREE.Color() }, cTeal: { value: new THREE.Color() } };
   m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 skin; varying vec3 vSkin, vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkin = skin; vAt = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkin, vAt;\n#define CUT(v) smoothstep(-fwidth(v), fwidth(v), v)').replace('#include <color_fragment>', LIVERY).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vSkin.x, .42, bare);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSkin.y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkin, vAt; uniform vec3 cBase, cHot, cTeal;\n#define CUT(v) smoothstep(-fwidth(v), fwidth(v), v)').replace('#include <color_fragment>', LIVERY).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vSkin.x, .42, bare);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSkin.y;');
   };
   return m;
 }
@@ -140,14 +145,15 @@ export function paintMaterial() {
 const LIVERY = `
   diffuseColor.rgb *= vColor; float bare = 0.; {
   vec3 p = vAt; float ax = abs(p.x), z = p.z, y = p.y, hot = 0., teal = 0.;
-  if (vSkin.z > 2.5) { bare = max(1. - CUT(y - .2 + max(0., z) * .03), CUT(z - 1.3)); teal = 1. - CUT(y - .285 - (z + .3) * .02); hot = CUT(.026 - abs(y - .315 - (z + .3) * .02)); }
+  if (vSkin.z > 3.5) { hot = float(vSkin.z < 4.5); teal = float(vSkin.z > 4.5 && vSkin.z < 5.5); }
+  else if (vSkin.z > 2.5) { bare = max(1. - CUT(y - .2 + max(0., z) * .03), CUT(z - 1.3)); teal = 1. - CUT(y - .285 - (z + .3) * .02); hot = CUT(.026 - abs(y - .315 - (z + .3) * .02)); }
   else if (vSkin.z > 1.5) { bare = CUT(z - 1.62); hot = max(CUT(.045 - ax) * CUT(y - .45), CUT(y - .9 - max(0., z - .3) * .4)); }
   else if (vSkin.z > .5) { bare = 1. - CUT(y - .17); hot = max(CUT(-2.24 - z), CUT(.07 - ax) * CUT(y - .3) * CUT(-.62 - z)); teal = CUT(.03 - abs(z + 2.2)); }
-  if (vSkin.z > .5) diffuseColor.rgb = mix(mix(mix(diffuseColor.rgb, vec3(.007,.156,.202), teal), vec3(.807,.056,.012), hot), vec3(.0052,.006,.007), bare);
+  if (vSkin.z > .5) diffuseColor.rgb = mix(mix(mix(cBase, cTeal, teal), cHot, hot), vec3(.0052,.006,.007), bare);
   }`;
 // 昨日の自分。輪郭だけが光る、透けた車
-export const ghostMaterial = () => new THREE.ShaderMaterial({
-  transparent: true, uniforms: { alpha: { value: 0.6 } },
+export const ghostMaterial = (deep = '#3fb8e6', edge = '#e6ffff') => new THREE.ShaderMaterial({
+  transparent: true, uniforms: { alpha: { value: 0.6 }, deep: { value: new THREE.Color(deep).convertLinearToSRGB() }, edge: { value: new THREE.Color(edge).convertLinearToSRGB() } },
   vertexShader: 'varying vec3 n; varying vec3 e; void main(){ vec4 p = modelViewMatrix * vec4(position,1.); n = normalMatrix * normal; e = -p.xyz; gl_Position = projectionMatrix * p; }',
-  fragmentShader: 'uniform float alpha; varying vec3 n; varying vec3 e; void main(){ float r = pow(1. - abs(dot(normalize(n), normalize(e))), 1.6); gl_FragColor = vec4(mix(vec3(.25,.72,.9), vec3(.9,1.,1.), r), alpha * (.3 + .7 * r)); }',
+  fragmentShader: 'uniform float alpha; uniform vec3 deep, edge; varying vec3 n; varying vec3 e; void main(){ float r = pow(1. - abs(dot(normalize(n), normalize(e))), 1.6); gl_FragColor = vec4(mix(deep, edge, r), alpha * (.3 + .7 * r)); }',
 });

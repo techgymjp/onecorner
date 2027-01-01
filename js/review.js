@@ -16,12 +16,12 @@ export function watch(log, car, input) {
 }
 
 // 直線に出たあとの残り時間（出た時の速さごと）
-let rest = null, restFrom = 0;
-function restTime(v, track) {
+let rest = null, restFor = '';
+function restTime(v, track, rule) {
   const from = track.corner.end + 130;
-  if (!rest || restFrom !== from) {
-    restFrom = from; rest = [];
-    for (let k = 10; k <= 90; k++) { let s = from, u = k, t = 0; while (s < track.finish) { u += (engineAccel(u) - CONFIG.car.drag * u * u) * 0.02; s += u * 0.02; t += 0.02; } rest.push(t - (s - track.finish) / u); }
+  if (restFor !== rule.key) {
+    const wind = rule.along(track.at(from).a); restFor = rule.key; rest = [];
+    for (let k = 10; k <= 90; k++) { let s = from, u = k, t = 0; while (s < track.finish) { u += (engineAccel(u, rule.c) - rule.c.drag * (u - wind) ** 2) * 0.02; s += u * 0.02; t += 0.02; } rest.push(t - (s - track.finish) / u); }
   }
   const f = clamp(v - 10, 0, 79.99), i = Math.floor(f); return rest[i] + (rest[i + 1] - rest[i]) * (f - i);
 }
@@ -29,16 +29,16 @@ function restTime(v, track) {
 function letGo(from, track) {
   const car = { ...from }, to = track.corner.end + 130;
   for (let i = 0; i < 2400 && car.s < to; i++) { stepCar(car, OFF, track); if (car.stuck) return Infinity; }
-  return car.s < to ? Infinity : car.t + restTime(car.v, track);
+  return car.s < to ? Infinity : car.t + restTime(car.v, track, car.rule);
 }
 // 早く離した時に「もう少し待っていたら」を作る。内側に寄せたまま、力を抜いて待つ
 function waitOn(last, track, until) {
-  const car = { ...last.car }, out = [], safe = Math.sqrt(CONFIG.car.grip * track.config.entryRadius), b0 = last.input?.brake ?? 0; let t = 0;
+  const car = { ...last.car }, out = [], { c, hold } = last.car.rule, grip = c.grip * hold(track.corner.start + 50, 0, last.car.a), safe = Math.sqrt(grip * track.config.entryRadius), b0 = last.input?.brake ?? 0; let t = 0;
   for (let i = 0; i < 900 && car.s < until && !car.stuck; i++) {
     const ts = car.s + Math.max(12, car.v * 0.6), p = track.at(ts, track.halfWidth(ts) - 1.6), dx = p.x - car.x, dy = p.y - car.y;
-    const bend = Math.min(2 * Math.sin(wrap(Math.atan2(dy, dx) - car.a)) / Math.hypot(dx, dy), (1.05 * CONFIG.car.grip) / (car.v * car.v));
+    const bend = Math.min(2 * Math.sin(wrap(Math.atan2(dy, dx) - car.a)) / Math.hypot(dx, dy), (1.05 * grip) / (car.v * car.v));
     t += CONFIG.step;
-    stepCar(car, { touching: true, steer: bend / CONFIG.car.steerCurve, brake: Math.max(b0 * Math.max(0, 1 - t / 0.3), car.s < track.corner.tightEnd - 20 ? clamp((car.v - safe) / 4, 0, 1) : 0) }, track);
+    stepCar(car, { touching: true, steer: bend / c.steerCurve, brake: Math.max(b0 * Math.max(0, 1 - t / 0.3), car.s < track.corner.tightEnd - 20 ? clamp((car.v - safe) / 4, 0, 1) : 0) }, track);
     if (i % 3 === 2) out.push({ ...car });
   }
   return out;

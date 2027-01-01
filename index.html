@@ -35,7 +35,10 @@
   <h1 data-t="title">神のコーナー</h1>
   <nav>
     <button id="start" class="main" data-t="start" disabled>はじめる</button>
-    <button id="openHow" class="sub" data-t="how">遊び方</button>
+    <div class="pair">
+      <button id="openHow" class="sub" data-t="how">遊び方</button>
+      <button id="openSet" class="sub" data-t="setup">条件</button>
+    </div>
   </nav>
   <select id="lang" aria-label="Language"></select>
 </main>
@@ -49,7 +52,21 @@
     <p data-t="ghost"></p>
     <p data-t="off"></p>
     <p id="mapHelp"></p>
+    <ol id="ranks"></ol>
+    <p data-t="model"></p>
     <button id="closeHow" class="main" data-t="back">もどる</button>
+  </div>
+</section>
+
+<section id="set" class="screen" aria-labelledby="setHead">
+  <div class="sheet">
+    <h2 id="setHead" data-t="setup">条件</h2>
+    <h3 id="skyHead" data-t="sky"></h3>
+    <div id="skies" class="picks" role="group" aria-labelledby="skyHead"></div>
+    <h3 id="carHead" data-t="car"></h3>
+    <div id="cars" class="picks" role="group" aria-labelledby="carHead"></div>
+    <p id="standing"></p>
+    <button id="closeSet" class="main" data-t="back">もどる</button>
   </div>
 </section>
 
@@ -58,6 +75,7 @@
     <p id="time"></p>
     <p id="note"></p>
     <p id="word"></p>
+    <p id="rank"></p>
   </div>
   <canvas id="map" aria-hidden="true"></canvas>
   <nav>

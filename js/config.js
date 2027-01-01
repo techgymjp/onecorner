@@ -44,6 +44,27 @@ export const CONFIG = {
     gravelStop: 21,       // 砂利に深く入った時
   },
 
+  // 条件。書いた所だけが、ふつうの状態から変わる
+  weather: {
+    day: {},
+    cold: { entryGrip: 0.9 },                     // 冷えた路面。入口だけ滑り、出口までに温まる
+    rain: { lineGrip: 0.71, outerGrip: 0.84 },    // いつもの線は滑る。外側ほどつかめる
+    tail: { wind: 9 },                            // 直線で追い風（m/s）。コーナーでは少し浮く
+    head: { wind: -9 },                           // 直線で向かい風
+    dusk: {},                                     // 夕日で見えにくいだけ。車の動きは同じ
+  },
+  windGrip: 0.005,        // 追い風1m/sごとに失う、つかむ力の割合（向かい風なら増える）
+  cars: {
+    normal: {},
+    heavy: { brakeMax: 9.6, enginePush: 4.2, enginePower: 318, steerLag: 0.17, swayRate: 1.05, swayLoss: 0.055 },
+    light: { brakeMax: 10.8, enginePush: 4.9, enginePower: 346, drag: 0.00036, steerLag: 0.05, swayRate: 2.3, swayLoss: 0.03 },
+    loose: { tail: 0.22, tailPower: 0.06, slideLoss: 0.09 }, // 後ろが滑る。ブレーキを残すほど内へ向き、踏むと流れる
+  },
+
+  // 段の条件
+  rank: { near: 0.15, same: 0.05, times: 10, brakeDip: 0.22 }, // 手本との差 / そろえる幅 / 回数 / ブレーキを緩めて踏み直したとみなす量
+  modelGap: 0.25,         // 手本は、機械が見つけた最速よりこれだけ遅い
+
   // 離したあと、出口の外側へ車を運ぶ自動のハンドル
   exitLine: {
     lookTime: 0.95, lookMin: 24, lookMax: 70,
