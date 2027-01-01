@@ -1,0 +1,8 @@
+{
+  "appId": "jp.techgym.onecorner",
+  "appName": "コーナーの神",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#4a6ea3"
+  }
+}

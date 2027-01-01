@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- ホーム画面に出るアプリ名。js/i18n.js の題名と同じ（tools/app-images.mjs が作る） -->
+    <string name="app_name">Satu Tikungan</string>
+    <string name="title_activity_main">Satu Tikungan</string>
+</resources>

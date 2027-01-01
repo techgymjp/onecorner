@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>コーナーの神</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="曲がるのは、たった1つのコーナー。突っ込むか、待つか。出口で昨日の自分を抜くレースゲーム。">
 <meta name="theme-color" content="#4d93bd">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- web-only -->
+<meta name="description" content="曲がるのは、たった1つのコーナー。突っ込むか、待つか。出口で昨日の自分を抜くレースゲーム。">
 <link rel="canonical" href="https://techgymjp.github.io/onecorner/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="コーナーの神 / One Corner">
@@ -22,6 +23,7 @@
 <meta name="twitter:title" content="コーナーの神 / One Corner">
 <meta name="twitter:description" content="曲がるのは、たった1つのコーナー。突っ込むか、待つか。">
 <meta name="twitter:image" content="https://techgymjp.github.io/onecorner/img/ogp.png?v=2">
+<!-- /web-only -->
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="css/title.woff2" as="font" type="font/woff2" crossorigin>
@@ -43,12 +45,12 @@
 <section id="how" class="screen" aria-labelledby="howHead">
   <div class="sheet">
     <h2 id="howHead" data-t="how">遊び方</h2>
+    <ol id="steps"></ol>
     <p data-t="goal"></p>
     <p data-t="foe"></p>
     <ul id="foeList"></ul>
     <p id="seriesHelp"></p>
     <p id="clearHelp"></p>
-    <ol id="steps"></ol>
     <p data-t="tip"></p>
     <p data-t="ghost"></p>
     <p data-t="off"></p>
@@ -57,6 +59,7 @@
     <ol id="ranks"></ol>
     <p data-t="model"></p>
     <button id="closeHow" class="main" data-t="back">もどる</button>
+    <p id="about" hidden><a id="policy" target="_blank" rel="noopener" data-t="privacy"></a><button id="adSet" data-t="adSet" hidden></button><span id="build"></span></p>
   </div>
 </section>
 
@@ -85,6 +88,7 @@
   <canvas id="map" aria-hidden="true"></canvas>
   <nav>
     <button id="next" class="main"></button>
+    <button id="redo" class="sub" data-t="redo" hidden></button>
     <button class="sub toTitle" data-t="toTitle">タイトルへ</button>
   </nav>
 </section>
@@ -110,8 +114,20 @@
   </nav>
 </section>
 
+<section id="pause" class="screen" aria-labelledby="pauseHead">
+  <h2 id="pauseHead" data-t="paused"></h2>
+  <nav>
+    <button id="resume" class="main" data-t="resume"></button>
+    <button class="sub toTitle" data-t="toTitle"></button>
+  </nav>
+</section>
+
+<p id="hint" class="call" data-t="hint" hidden></p>
+<section id="hold" class="screen" aria-live="polite"><p id="holdHelp" class="call"></p></section>
+
 <button id="mute"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 
+<!-- web-only -->
 <dialog id="shareBox">
   <a id="shX" target="_blank" rel="noopener">X</a>
   <a id="shLine" target="_blank" rel="noopener">LINE</a>
@@ -119,6 +135,7 @@
   <button id="shCopy" data-t="copy"></button>
   <button id="shClose" data-t="back"></button>
 </dialog>
+<!-- /web-only -->
 <p id="fail" hidden></p>
 <script type="module" src="js/main.js"></script>
 </body>

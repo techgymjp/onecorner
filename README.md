@@ -21,8 +21,38 @@
 | `npm run balance` | 突っ込んだ走りと待った走りの差を、細かく測る |
 | `node tools/play.mjs <保存先> first` / `ghost` / `rain` / `looks` / `stages` / `full` | 画面を自動で操作して撮る（Playwright が必要） |
 | `node tools/pages.mjs <保存先> --ogp` | 20か国語の表示を確かめ、紹介画像を作り直す |
+| `npm run build:app` → `node tools/app.mjs <保存先>` | アプリの中身を、ニセモノの広告と戻るボタンで動かして確かめる（約2分） |
+| `node tools/app-images.mjs` | アプリのアイコン、起動画面、各言語のアプリ名を作り直す |
 | `python3 tools/assets.py <作業フォルダ>` | 写真素材を取り寄せて作り直す（numpy と Pillow が必要） |
 
 組み立て作業は不要で、`main` に置いたものがそのまま GitHub Pages で動きます。
+
+## Android アプリ
+
+[Capacitor](https://capacitorjs.com/) でゲームのファイルをアプリに入れている。電波がなくても遊べる。構成は techgymjp/jet-fighter の `docs/ANDROID_PORTING.md` と同じ。
+
+- パッケージ名: `jp.techgym.onecorner`
+- 縦画面で固定、全画面、画面を消さない
+- 戻るボタン: 走っている時と結果では一時停止、遊び方ではタイトルへ、タイトルと合計ではアプリを終える
+- 別のアプリに切り替えると、その場で止まる。ブレーキの途中なら、続ける時に指が触れるまで動かない（Web 版も同じ）
+- シェアは Android の共有メニュー
+- プライバシーポリシー、広告の設定、ビルド番号は「遊び方」のいちばん下
+- 広告（`js/ads.js`）。走っている間は出さない
+  - 帯: タイトル、遊び方、一時停止、結果、合計の下
+  - 全画面: ゲームを始める時、タイトルへ戻る時、一時停止から続ける時に毎回。6戦の途中には出さない
+  - リワード: 負けた走りを、同じ天気と同じ敵でやり直す。1回のゲームで2回まで（`config.js` の `redo`）。使った回数は合計とシェアに出る
+
+ビルドは GitHub Actions（`.github/workflows/android.yml`）。
+
+1. `main` に置くと、確認用の APK（テスト広告）が Release `android-latest` に載る
+   - リリース画面: https://github.com/techgymjp/onecorner/releases/tag/android-latest （QR コード: `docs/apk-qr.png`）
+   - APK: https://github.com/techgymjp/onecorner/releases/latest/download/one-corner.apk
+2. Secrets に署名の鍵（`ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`）があれば、Google Play 用の AAB も作る（Artifact の `one-corner-release-aab`）
+
+AdMob の ID が決まったら入れる所: アプリ ID は `android/app/src/main/res/values/strings.xml` の `admob_app_id`（いまはテスト用）、広告ユニット ID は `js/ads.js` の `UNITS.production`（いまは空。空の種類は本番では出ない）。
+
+## ライセンス
+
+ゲームの中身の著作権はテックジム株式会社にある。許可なく複製、改変、再配布、公開、販売はできない。受講生の学習目的は除く。くわしくは `LICENSE`。
 
 外部の部品: three.js（MIT）、Shippori Mincho B1、Barlow Condensed（OFL）。空・路面・砂利・芝・木の写真は Poly Haven と ambientCG（CC0、`img/tex/CREDITS.txt`）。車は独自の形です。

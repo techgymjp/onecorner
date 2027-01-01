@@ -12,7 +12,7 @@ export function makeFoe(track, rule, plan, kind, power = 1) {
 }
 const place = (d, t) => { t += d.head; return ghostAt(d, t < d.turn ? t : d.turn + (t - d.turn) * d.rate); };
 
-export function createFoe(d, track) { const f = { d, kind: d.kind, t: 0, lag: 0, side: 0, x: 0, y: 0, a: 0, s: 0, n: 0, v: 0, brake: 0, touch: false, hits: 0 }; move(f, track, 0); return f; }
+export function createFoe(d, track) { const f = { d, kind: d.kind, t: 0, lag: 0, side: 0, x: 0, y: 0, a: 0, s: 0, n: 0, v: 0, brake: 0, touch: -9, hits: 0 }; move(f, track, 0); return f; }
 // 記録の位置に、車線のずれを足す。入口までは、突っ込む敵は外側、待つ敵は内側。出口の先は左の車線
 function move(f, track, dt) {
   const p = place(f.d, f.t - f.lag), q = track.locate(p.x, p.y, p.s), C = track.corner, lane = F.before[f.kind] * (1 - ease((q.s - f.d.brakeAt) / 60)) + F.after * ease((q.s - C.end + 10) / 90);
@@ -22,7 +22,7 @@ function move(f, track, dt) {
 }
 export function stepFoe(f, car, track, dt = CONFIG.step) {
   f.t += dt; const was = f.lean; move(f, track, dt); if (f.t > dt * 2) f.a += clamp((f.lean - was) / dt / Math.max(12, f.v), -0.12, 0.12); // 横へ動く分だけ、向きも変える
-  if (car.outcome) { f.touch = false; return false; }
+  if (car.outcome) return false;
   const ds = f.s - car.s, dn = f.n - car.n, w = track.halfWidth(f.s) - 1.1;
   // 近くにいたら、横へよけて道を空ける。待つ敵は入口で内側、途中は外側、ふくらむ出口では内側。並んでいる間は、その側のまま
   const C = track.corner, gap = F.near + Math.max(0, car.v - f.v) * 0.8, free = (way) => Math.abs(car.n + way * F.room) <= w + 0.6;
@@ -33,7 +33,7 @@ export function stepFoe(f, car, track, dt = CONFIG.step) {
   } else if (Math.abs(ds) > gap) f.side -= clamp(f.side, -F.back * dt, F.back * dt);
   if (out && Math.abs(ds) <= F.long && Math.abs(dn) < F.room - 0.5 && !free(way)) f.lag += dt * 0.22; // 並んだまま道がなくなったら、敵が引く
   // 触れた。どちらが触れても、横へ離れる
-  const over = F.wide - Math.abs(dn), hit = Math.abs(ds) < F.long && over > 0, fresh = hit && !f.touch; f.touch = hit;
+  const over = F.wide - Math.abs(dn), hit = Math.abs(ds) < F.long && over > 0, fresh = hit && f.t - f.touch > F.again; if (hit) f.touch = f.t; // 並んでこすれている間は、1回と数える
   if (hit) {
     const way = Math.sign(dn) || 1; f.side += way * dt * 3;
     if (ds < -F.long * 0.6) f.lag += dt * 0.5; // 敵が後ろから触れた時は、敵だけが遅れる

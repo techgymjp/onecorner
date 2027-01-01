@@ -127,3 +127,8 @@ for (const road of roads) test(`敵: ${road.id} で、1戦目は勝ちやすく6
     assert.ok(easy.done >= easy.alone - 4, `${kind} 完走 ${easy.done} ${easy.alone}`); assert.ok(cost[cost.length >> 1] < 0.12, `${kind} 遅れ ${cost[cost.length >> 1]}`);
   }
 });
+test('敵: 並んで何度も触れても、ぶつかった音は続けて鳴らない', () => {
+  const road = roads[2], rule = makeRule(road, 'head', 'normal'), foe = createFoe(makeFoe(road, rule, FOES[rule.key].wait, 'wait', 1), road), rings = []; let raw = 0, was = false;
+  drive(MODELS[rule.key], { track: road, rule, after: (car) => { const lean = foe.t % 0.1 < 0.05 ? 1.5 : 3; car.n = foe.n + lean; car.s = foe.s; const on = lean < CONFIG.foe.wide; raw += on && !was; was = on; if (stepFoe(foe, car, road)) rings.push(foe.t); } });
+  assert.ok(raw > 20, `触れた回数 ${raw}`); for (let i = 1; i < rings.length; i++) assert.ok(rings[i] - rings[i - 1] > 0.5); assert.ok(rings.length >= 1 && rings.length < 4, `鳴った回数 ${rings.length}`);
+});

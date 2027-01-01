@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- ホーム画面に出るアプリ名。js/i18n.js の題名と同じ（tools/app-images.mjs が作る） -->
+    <string name="app_name">One Corner</string>
+    <string name="title_activity_main">One Corner</string>
+    <string name="package_name">jp.techgym.onecorner</string>
+    <string name="custom_url_scheme">jp.techgym.onecorner</string>
+    <!-- AdMob のアプリ ID。いまは Google 公式のテスト用。「コーナーの神」の ID（ca-app-pub-…~…）が決まったら差し替える -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>
