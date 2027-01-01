@@ -314,7 +314,7 @@ export function createScene(canvas, track, light, art) {
     // 空と光を入れ替える
     setWeather(weather, art2) {
       look = LOOK[art2.id]; SUN = look.az; windy = { tail: 1, head: -1 }[weather] || 0; tint.set(look.tint);
-      const { sky, mirror } = art2; sky.generateMipmaps = false; sky.minFilter = THREE.LinearFilter; skyMat.map = sky; skyMat.needsUpdate = true;
+      const { sky, mirror } = art2; if (skyMat.map && skyMat.map !== sky) skyMat.map.dispose(); sky.generateMipmaps = false; sky.minFilter = THREE.LinearFilter; skyMat.map = sky; skyMat.needsUpdate = true;
       if (!mirrors[art2.id]) { mirror.mapping = THREE.EquirectangularReflectionMapping; mirrors[art2.id] = pm.fromEquirectangular(mirror).texture; } scene.environment = mirrors[art2.id];
       const u = art.info.sun[art2.id].u * Math.PI * 2; skyBall.rotation.y = -Math.atan2(-Math.sin(u), -Math.cos(u)) + SUN;
       scene.background.set(look.haze); scene.fog.color.set(look.haze); scene.fog.near = look.near; scene.fog.far = look.far;

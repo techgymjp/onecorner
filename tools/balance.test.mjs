@@ -6,7 +6,7 @@ import { engineAccel } from '../js/physics.js';
 import { track, drive, search, timeAt } from './driver.mjs';
 import { makeRule, createCar, stepCar } from '../js/physics.js';
 import { MODELS, MODEL_VERSION } from '../js/models.js';
-import { climb, inARow } from '../js/progress.js';
+import { climb, inARow, makeSeries, totalOf } from '../js/progress.js';
 import { createLog, watch, judgeNow } from '../js/review.js';
 const C = track.corner, best = [1, 2, 3].map((seed) => search({}, undefined, { seed, rounds: 1200 })).sort((a, b) => a.time - b.time)[0];
 
@@ -71,4 +71,12 @@ test('段: 神は、続けて10回そろえた時だけ。1回でも外すと数
   let r = { rank: 5, run: [] }; for (let i = 0; i < 9; i++) r = climb(r, { time: 22 + (i % 2) * 0.05 }, 22); assert.equal(r.rank, 5);
   assert.equal(climb(r, { time: 22.02 }, 22).rank, 6); assert.equal(climb(r, { time: 0 }, 22).run.length, 0);
   assert.equal(climb(r, { time: 22.1 }, 22).rank, 5); assert.equal(inARow([22, 22.01, 22.1, 22.12]), 2);
+});
+test('段: 天気が替わっても、手本との差がそろっていれば数える', () => {
+  let r = { rank: 5, run: [] }; for (let i = 0; i < 10; i++) { const m = 22 + (i % 6) * 0.4; r = climb(r, { time: m + 0.1 }, m); } assert.equal(r.rank, 6);
+});
+test('1回のゲーム: 6つの天気を1度ずつ。車と順番は毎回変わる', () => {
+  const cars = new Set(), orders = new Set();
+  for (let i = 0; i < 200; i++) { const s = makeSeries(); assert.deepEqual([...s.order].sort(), Object.keys(CONFIG.weather).sort()); cars.add(s.car); orders.add(s.order.join()); }
+  assert.equal(cars.size, 4); assert.ok(orders.size > 50); assert.equal(totalOf([22.1, 0, 23.2]), 85.3);
 });

@@ -35,10 +35,7 @@
   <h1 data-t="title">コーナーの神</h1>
   <nav>
     <button id="start" class="main" data-t="start" disabled>はじめる</button>
-    <div class="pair">
-      <button id="openHow" class="sub" data-t="how">遊び方</button>
-      <button id="openSet" class="sub" data-t="setup">条件</button>
-    </div>
+    <button id="openHow" class="sub" data-t="how">遊び方</button>
   </nav>
   <select id="lang" aria-label="Language"></select>
 </main>
@@ -47,27 +44,23 @@
   <div class="sheet">
     <h2 id="howHead" data-t="how">遊び方</h2>
     <p data-t="goal"></p>
+    <p id="seriesHelp"></p>
     <ol id="steps"></ol>
     <p data-t="tip"></p>
     <p data-t="ghost"></p>
     <p data-t="off"></p>
     <p id="mapHelp"></p>
+    <div class="standing"></div>
     <ol id="ranks"></ol>
     <p data-t="model"></p>
     <button id="closeHow" class="main" data-t="back">もどる</button>
   </div>
 </section>
 
-<section id="set" class="screen" aria-labelledby="setHead">
-  <div class="sheet">
-    <h2 id="setHead" data-t="setup">条件</h2>
-    <h3 id="skyHead" data-t="sky"></h3>
-    <div id="skies" class="picks" role="group" aria-labelledby="skyHead"></div>
-    <h3 id="carHead" data-t="car"></h3>
-    <div id="cars" class="picks" role="group" aria-labelledby="carHead"></div>
-    <p id="standing"></p>
-    <button id="closeSet" class="main" data-t="back">もどる</button>
-  </div>
+<section id="ready" class="screen" aria-live="polite">
+  <p id="count"></p>
+  <p id="carName"></p>
+  <p id="skyName"></p>
 </section>
 
 <section id="result" class="screen" aria-live="polite">
@@ -75,14 +68,30 @@
     <p id="time"></p>
     <p id="note"></p>
     <p id="word"></p>
-    <p id="rank"></p>
+    <p id="up"></p>
   </div>
   <canvas id="map" aria-hidden="true"></canvas>
+  <nav>
+    <button id="next" class="main"></button>
+    <button class="sub toTitle" data-t="toTitle">タイトルへ</button>
+  </nav>
+</section>
+
+<section id="total" class="screen" aria-labelledby="totalHead">
+  <div class="score">
+    <p id="totalHead"></p>
+    <p id="sum"></p>
+    <p id="totalNote"></p>
+  </div>
+  <div class="card">
+    <ul id="runs"></ul>
+    <div class="standing"></div>
+  </div>
   <nav>
     <button id="again" class="main" data-t="again">もう一度</button>
     <div class="pair">
       <button id="share" class="sub" data-t="share">シェア</button>
-      <button id="toTitle" class="sub" data-t="toTitle">タイトルへ</button>
+      <button class="sub toTitle" data-t="toTitle">タイトルへ</button>
     </div>
   </nav>
 </section>
