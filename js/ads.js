@@ -11,7 +11,11 @@ const UNITS = {
     banner: 'ca-app-pub-3940256099942544/6300978111',
   },
   // 本番（AdMob の「コーナーの神」Android）。空の種類は、本番ビルドでは出さない
-  production: { interstitial: '', rewarded: '', banner: 'ca-app-pub-6411535997477460/3902204954' },
+  production: {
+    interstitial: 'ca-app-pub-6411535997477460/2589123283',
+    rewarded: 'ca-app-pub-6411535997477460/3469235319',
+    banner: 'ca-app-pub-6411535997477460/3902204954',
+  },
 };
 const RETRY = 20000; // 読み込みに失敗したら、少し待ってもう一度（ミリ秒）
 
