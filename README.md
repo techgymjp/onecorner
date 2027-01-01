@@ -23,6 +23,7 @@
 | `node tools/pages.mjs <保存先> --ogp` | 20か国語の表示を確かめ、紹介画像を作り直す |
 | `npm run build:app` → `node tools/app.mjs <保存先>` | アプリの中身を、ニセモノの広告と戻るボタンで動かして確かめる（約2分） |
 | `node tools/app-images.mjs` | アプリのアイコン、起動画面、各言語のアプリ名を作り直す |
+| `node tools/store.mjs` | Google Play に出す画像を `docs/store/` に作り直す（紹介文は `docs/store/listing.md`） |
 | `python3 tools/assets.py <作業フォルダ>` | 写真素材を取り寄せて作り直す（numpy と Pillow が必要） |
 
 組み立て作業は不要で、`main` に置いたものがそのまま GitHub Pages で動きます。
