@@ -8,8 +8,8 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const track = buildTrack();
 
 // 走り方: brakeAt 触れる場所 / hard 強さ / easeAt 戻し始め / trail 残す強さ / apex 内側に寄る場所 / push 離す場所
-// noise: 人の手のぶれと反応の遅れ
-export function drive(plan, { noise = 0, rand = Math.random, delay = 0, path, record, watch, notes, track: road = track, rule = makeRule(road) } = {}) {
+// noise: 人の手のぶれと反応の遅れ / floor: これより遅くなったらブレーキをゆるめる
+export function drive(plan, { noise = 0, rand = Math.random, delay = 0, floor = 0, path, record, watch, notes, after, track: road = track, rule = makeRule(road) } = {}) {
   const C = road.corner;
   const c = rule.c, grip = c.grip * rule.hold(C.start + 50, 0, 2.5), car = createCar(road, rule), log = [];
   let wob = 0; const queue = [];
@@ -28,6 +28,7 @@ export function drive(plan, { noise = 0, rand = Math.random, delay = 0, path, re
       // 滑らせすぎないところで手を止める
       const most = 1.05 * grip / (car.v * car.v);
       input.steer = Math.min(bend, most) / c.steerCurve;
+      if (car.v < floor) input.brake = 0;
       if (noise) {
         wob += (-wob * 3) / 120 + (rand() * 2 - 1) * noise * 0.35;
         input.steer += wob; input.brake += wob * 0.5;
@@ -36,7 +37,7 @@ export function drive(plan, { noise = 0, rand = Math.random, delay = 0, path, re
     queue.push(input); if (queue.length > delay * 120 + 1) queue.shift();
     const v = queue[0]; v.touching = input.touching;
     if (watch) watch(notes, car, v);
-    stepCar(car, v, road);
+    stepCar(car, v, road); after?.(car);
     if (i % 4 === 0) log.push({ t: car.t, s: car.s, n: car.n, v: car.v });
   }
   return { car, log, time: car.outcome === 'finish' ? car.finishTime : 99 + (road.finish - car.s) / 1000 };

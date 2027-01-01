@@ -42,15 +42,15 @@ const shot = async (s, name) => { await until((s) => window.game.car.s >= s || w
 const force = (car, order) => page.evaluate((f) => { window.game.forced = f; }, { car, order });
 const choose = async (n = 1) => { await page.tap('#start'); await page.tap(`#stageList button:nth-child(${n})`); await until(() => window.game.mode === 'ready' && window.game.car); await wait(150); };
 const begin = async (sel, p) => { await (sel === '#start' ? choose() : page.tap(sel)); await until(() => window.game.mode === 'run'); if (p) await hand(p); };
-const done = async (name, n) => { await until(() => window.game.mode === 'after'); await wait(400); await page.screenshot({ path: `${dir}/${n}.png` }); console.log(name, await page.textContent('#time'), await page.textContent('#note'), '｜', await page.textContent('#word')); };
+const done = async (name, n) => { await until(() => window.game.mode === 'after'); await wait(400); await page.screenshot({ path: `${dir}/${n}.png` }); console.log(name, await page.textContent('#duel'), '／', await page.textContent('#time'), await page.textContent('#note'), '｜', await page.textContent('#word')); };
 const plan = { most: scene === 'rain' ? 8.6 : 11.4, ...top.plan, brakeAt: top.plan.brakeAt - 5, push: top.plan.push + 9 };
 if (scene === 'looks') { // 天気と車ごとの見え方。入口と出口を1枚ずつ
   let n = 20; for (const [w, c] of [['day', 'loose'], ['cold', 'normal'], ['rain', 'heavy'], ['tail', 'light'], ['head', 'light'], ['dusk', 'normal']]) {
     for (const s of [110, 320]) {
       await page.evaluate(async ([w, c, s]) => {
-        const g = window.game; g.choose({ weather: w, car: c }); document.body.dataset.screen = 'run';
+        const g = window.game; g.choose({ weather: w, car: c, foe: s < 250 ? 'dive' : 'wait' }); document.body.dataset.screen = 'run';
         const m = g.model.path, at = (s) => { let i = 0; while (m[i + 3] < s) i += 4; return { x: m[i], y: m[i + 1], a: m[i + 2], s: m[i + 3] }; }, me = at(s);
-        Object.assign(g.car, me, { v: 45, throttle: s > 250 ? 1 : 0, brake: 0, across: 0 }); g.view.reset(); for (let i = 0; i < 8; i++) g.view.draw(me, g.car, at(s + 9), at(s + 14), 0.03);
+        Object.assign(g.car, me, { v: 45, throttle: s > 250 ? 1 : 0, brake: 0, across: 0 }); g.view.reset(); for (let i = 0; i < 8; i++) g.view.draw(me, g.car, { ...at(s + 9), brake: s < 250 ? 1 : 0 }, 0.03);
       }, [w, c, s]);
       await page.screenshot({ path: `${dir}/${n++}-${w}-${c}-${s}.png` });
     }
@@ -61,7 +61,7 @@ if (scene === 'looks') { // 天気と車ごとの見え方。入口と出口を1
     const ms = await page.evaluate(([i, k]) => {
       const g = window.game, t0 = performance.now(); g.setStage(i); const t1 = performance.now(); g.choose({ weather: ['day', 'day', 'tail', 'dusk', 'day', 'rain'][i], car: ['normal', 'heavy', 'light', 'normal', 'loose', 'normal'][i] }); document.body.dataset.screen = 'run';
       const C = g.track.corner, s0 = k < 0 ? C.enter + k : C.enter + (C.end - C.enter) * k, m = g.model.path, at = (s) => { let i = 0; while (m[i + 3] < s) i += 4; return { x: m[i], y: m[i + 1], a: m[i + 2], s: m[i + 3] }; }, me = at(s0);
-      Object.assign(g.car, me, { v: 30, throttle: k === 1 ? 1 : 0, brake: 0, across: 0 }); g.view.reset(); for (let i = 0; i < 8; i++) g.view.draw(me, g.car, null, at(s0 + 12), 0.03); return Math.round(t1 - t0);
+      Object.assign(g.car, me, { v: 30, throttle: k === 1 ? 1 : 0, brake: 0, across: 0 }); g.view.reset(); for (let i = 0; i < 8; i++) g.view.draw(me, g.car, at(s0 + 12), 0.03); return Math.round(t1 - t0);
     }, [i, k]);
     await page.screenshot({ path: `${dir}/${n++}-${conf.stages[i].id}.png` }); if (k < 0) console.log(conf.stages[i].id, '景色を作る時間', ms, 'ms');
   }
@@ -73,9 +73,9 @@ if (scene === 'looks') { // 天気と車ごとの見え方。入口と出口を1
   await choose(); await wait(200); await page.screenshot({ path: `${dir}/50-ready.png` }); const now = await page.evaluate(() => window.game.series); console.log('車', now.car, '順番', now.order.join());
   for (let i = 0; i < now.order.length; i++) {
     await until((i) => window.game.mode === 'run' && window.game.series.i === i, i); const k = `${now.order[i]}-${now.car}`, { makeRule } = await import('../js/physics.js'), { track } = await import('./driver.mjs'), r = makeRule(track, ...k.split('-'));
-    const p = MODELS[k]; await hand({ ...p, push: (p.letGo ?? p.push) + 3, most: r.c.grip * r.hold(track.corner.start + 50, 0, 2.5) }); await until(() => window.game.mode === 'after'); console.log(k, await page.textContent('#time'), await page.textContent('#next'));
+    const p = MODELS[k]; await hand({ ...p, push: (p.letGo ?? p.push) + 3, most: r.c.grip * r.hold(track.corner.start + 50, 0, 2.5) }); await until(() => window.game.mode === 'after'); console.log(k, await page.textContent('#duel'), await page.textContent('#time'), await page.textContent('#next'));
   }
-  await until(() => window.game.mode === 'total'); await page.screenshot({ path: `${dir}/51-total.png` }); console.log('合計', await page.textContent('#sum'), await page.textContent('#runs'));
+  await until(() => window.game.mode === 'total'); await page.screenshot({ path: `${dir}/51-total.png` }); console.log('合計', await page.textContent('#cleared'), await page.textContent('#sum'), await page.textContent('#runs'));
 } else if (scene === 'rain') {
   await force('heavy', ['rain']); await choose(); await wait(200); await page.screenshot({ path: `${dir}/41-ready.png` }); await until(() => window.game.mode === 'run'); await hand({ ...plan, push: top.plan.push + 2 });
   await shot(160, '42-entry'); await shot(330, '43-exit'); await done('雨と重い車', '44-result'); console.log('段', JSON.stringify(await page.evaluate(() => window.game.rank)), '手本', await page.evaluate(() => window.game.model.time));

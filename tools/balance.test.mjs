@@ -8,6 +8,8 @@ import { track, drive, search, timeAt } from './driver.mjs';
 import { makeRule, createCar, stepCar } from '../js/physics.js';
 import { MODELS, MODEL_VERSION } from '../js/models.js';
 import { climb, inARow, makeSeries, totalOf, isClear, isOpen } from '../js/progress.js';
+import { FOES } from '../js/foes.js';
+import { makeFoe, createFoe, stepFoe, duel } from '../js/foe.js';
 import { createLog, watch, judgeNow } from '../js/review.js';
 const C = track.corner, best = [1, 2, 3].map((seed) => search({}, undefined, { seed, rounds: 1200 })).sort((a, b) => a.time - b.time)[0];
 
@@ -92,7 +94,36 @@ for (const road of roads.slice(1)) test(`ステージ ${road.id}: 触れなけ�
 test('ステージ: 道が自分と重ならない', () => {
   for (const r of roads) for (let a = 0; a < r.finish; a += 8) for (let b = a + 90; b < r.finish; b += 8) { const p = r.at(a), q = r.at(b); assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 30, `${r.id} ${a} ${b}`); }
 });
-test('ステージ: 1つ前をクリアすると開く。6回のうち4回の完走でクリア', () => {
+test('ステージ: 1つ前をクリアすると開く。6戦のうち4勝でクリア', () => {
   assert.ok(isOpen(0, [])); assert.ok(!isOpen(1, [])); assert.ok(isOpen(1, ['open'])); assert.ok(!isOpen(2, ['open']));
-  assert.ok(isClear([22, 0, 22, 22, 0, 22])); assert.ok(!isClear([22, 0, 22, 0, 0, 22]));
+  assert.ok(isClear([true, false, true, true, false, true])); assert.ok(!isClear([true, false, true, false, false, true])); assert.ok(!isClear([]));
+});
+
+// 敵の車
+test('敵: 全条件で砂利に出ずに走る。突っ込む敵は入口で前、待つ敵は出口が速い', () => {
+  assert.equal(Object.keys(FOES).length, every.length);
+  for (const [road, w, c] of every) {
+    if (w === 'dusk') continue; const rule = makeRule(road, w, c), [a, b] = ['dive', 'wait'].map((k) => drive(FOES[rule.key][k], { track: road, rule })), goal = drive(MODELS[rule.key], { track: road, rule }).time + road.config.foe, D = road.corner;
+    for (const r of [a, b]) { assert.equal(r.car.outcome, 'finish', rule.key); assert.ok(!r.car.strayed, rule.key); assert.ok(Math.abs(r.time - goal) < 0.25, `${rule.key} ${r.time - goal}`); }
+    assert.ok(timeAt(a.log, D.start + 15) < timeAt(b.log, D.start + 15), rule.key + ' 入口'); assert.ok(a.log.find((l) => l.s >= D.end).v < b.log.find((l) => l.s >= D.end).v, rule.key + ' 出口');
+  }
+});
+// 人の手のぶれを入れて、敵と走る
+function races(road, kind, power) {
+  let seed = 5; const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; }, sum = { n: 0, win: 0, alone: 0, done: 0, cost: [] };
+  for (const w of ['day', 'rain']) for (const c of Object.keys(CONFIG.cars)) {
+    const rule = makeRule(road, w, c), m = MODELS[rule.key], d = makeFoe(road, rule, FOES[rule.key][kind], kind, power), floor = Math.min(...drive(m, { track: road, rule }).log.map((l) => l.v)) * 0.96;
+    for (let i = 0; i < 6; i++) {
+      const keep = seed, plan = { ...m, letGo: undefined, brakeAt: m.brakeAt - 8 + (rand() - 0.5) * 16, push: m.push + 8 + (rand() - 0.5) * 20 }, from = seed, o = { track: road, rule, noise: 0.08, rand, delay: 0.1, floor }, a = drive(plan, o); seed = from;
+      const foe = createFoe(d, road), b = drive(plan, { ...o, after: (car) => stepFoe(foe, car, road) }), ok = b.car.outcome === 'finish'; sum.n++; sum.alone += a.car.outcome === 'finish'; sum.done += ok; if (ok && duel(foe, b.time) < 0) sum.win++; if (ok && a.car.outcome === 'finish') sum.cost.push(b.time - a.time); assert.ok(keep !== seed);
+    }
+  }
+  return sum;
+}
+for (const road of roads) test(`敵: ${road.id} で、1戦目は勝ちやすく6戦目は手ごわい。敵のせいで砂利に落ちない`, () => {
+  for (const kind of ['dive', 'wait']) {
+    const P = CONFIG.foe.power, easy = races(road, kind, P[0]), hard = races(road, kind, P[5]), cost = [...easy.cost, ...hard.cost].sort((a, b) => a - b);
+    assert.ok(easy.win / easy.n > 0.5, `${kind} 1戦目 ${easy.win}/${easy.n}`); assert.ok(hard.win < easy.win && hard.win > 0, `${kind} 6戦目 ${hard.win}/${hard.n}`);
+    assert.ok(easy.done >= easy.alone - 4, `${kind} 完走 ${easy.done} ${easy.alone}`); assert.ok(cost[cost.length >> 1] < 0.12, `${kind} 遅れ ${cost[cost.length >> 1]}`);
+  }
 });

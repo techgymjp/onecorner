@@ -4,10 +4,11 @@ const R = CONFIG.rank, SKIES = Object.keys(CONFIG.weather), CARS = Object.keys(C
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 残せない端末でも遊べる */ } };
 
-// 車を1台と、天気の順番を決める
+// 車を1台と、天気の順番、敵の性格の順番を決める（2種類が3回ずつ）
 export function makeSeries(rand = Math.random) {
   const order = [...SKIES]; for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-  return { car: CARS[Math.floor(rand() * CARS.length)], order, i: 0, runs: [] };
+  const foes = order.map((_, i) => (i % 2 ? 'wait' : 'dive')); for (let i = foes.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [foes[i], foes[j]] = [foes[j], foes[i]]; }
+  return { car: CARS[Math.floor(rand() * CARS.length)], order, foes, i: 0, runs: [], wins: [] };
 }
 // 砂利で止まった回は、決まった秒数にする
 export const totalOf = (runs) => Math.round(runs.reduce((a, t) => a + (t || CONFIG.series.gravel), 0) * 1000) / 1000;
@@ -18,7 +19,7 @@ export const bestTotal = (stage) => { const all = CARS.map((c) => loadTotal(stag
 export const loadClear = () => { const c = read(CLEAR); return Array.isArray(c) ? c : []; };
 export const saveClear = (c) => keep(CLEAR, c);
 export const isOpen = (i, done) => i === 0 || done.includes(CONFIG.stages[i - 1].id) || done.includes(CONFIG.stages[i].id);
-export const isClear = (runs) => runs.filter(Boolean).length >= Math.min(CONFIG.series.clear, runs.length);
+export const isClear = (wins) => wins.length > 0 && wins.filter(Boolean).length >= Math.min(CONFIG.series.clear, wins.length);
 
 const good = (r) => r && r.rank >= 0 && r.rank <= 6 && Array.isArray(r.run);
 export function loadRank() {

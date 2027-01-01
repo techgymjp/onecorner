@@ -120,16 +120,13 @@ export function buildCar(light) {
   };
   const front = wheel(0.31), rear = wheel(0.4);
   const spots = [[-0.8, AXLE.front, front], [0.8, AXLE.front, front], [-0.77, AXLE.rear, rear], [0.77, AXLE.rear, rear]].map(([x, z, geo]) => ({ x, z, geo, flip: x < 0 }));
-  // 昨日の自分は、車輪まで1つにまとめて軽くする
-  const P = [...body.attributes.position.array], N = [...body.attributes.normal.array];
-  for (const w of spots) { const g = w.geo.clone(); if (w.flip) g.rotateY(Math.PI); g.translate(w.x, 0.36, w.z); for (const v of g.attributes.position.array) P.push(v); for (const v of g.attributes.normal.array) N.push(v); }
-  const whole = new THREE.BufferGeometry(); whole.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); whole.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  return { body, lamp, spots, whole, radius: 0.36 };
+  return { body, lamp, spots, radius: 0.36 };
 }
 
 // 頂点ごとに、つやと金属らしさを変えられる塗装
 export const LOOKS = { // 車の種類ごとの配色: 地、差し色、帯
   normal: ['#f4efe2', '#e8431c', '#0f6e7c'], heavy: ['#22313f', '#d9a441', '#e9e2d0'], light: ['#e9c63a', '#1d2024', '#f4efe2'], loose: ['#7d1f33', '#f4efe2', '#1d2024'],
+  dive: ['#121417', '#a8e01f', '#a8e01f'], wait: ['#4b2a86', '#f4efe2', '#c9b6ee'], // 敵の車
 };
 export function paintMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.15 });
@@ -151,9 +148,3 @@ const LIVERY = `
   else if (vSkin.z > .5) { bare = 1. - CUT(y - .17); hot = max(CUT(-2.24 - z), CUT(.07 - ax) * CUT(y - .3) * CUT(-.62 - z)); teal = CUT(.03 - abs(z + 2.2)); }
   if (vSkin.z > .5) diffuseColor.rgb = mix(mix(mix(cBase, cTeal, teal), cHot, hot), vec3(.0052,.006,.007), bare);
   }`;
-// 昨日の自分。輪郭だけが光る、透けた車
-export const ghostMaterial = (deep = '#3fb8e6', edge = '#e6ffff') => new THREE.ShaderMaterial({
-  transparent: true, uniforms: { alpha: { value: 0.6 }, deep: { value: new THREE.Color(deep).convertLinearToSRGB() }, edge: { value: new THREE.Color(edge).convertLinearToSRGB() } },
-  vertexShader: 'varying vec3 n; varying vec3 e; void main(){ vec4 p = modelViewMatrix * vec4(position,1.); n = normalMatrix * normal; e = -p.xyz; gl_Position = projectionMatrix * p; }',
-  fragmentShader: 'uniform float alpha; uniform vec3 deep, edge; varying vec3 n; varying vec3 e; void main(){ float r = pow(1. - abs(dot(normalize(n), normalize(e))), 1.6); gl_FragColor = vec4(mix(deep, edge, r), alpha * (.3 + .7 * r)); }',
-});

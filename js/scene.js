@@ -1,7 +1,7 @@
 // 見た目。実在のコースの景色、縁石の色、看板は使わない。
 // 本物らしさは写真素材と焼き込みの光で出し、計算の重い影や鏡は使わない（スマホで軽く動かすため）。
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCar, paintMaterial, ghostMaterial, LOOKS } from './car.js';
+import { buildCar, paintMaterial, LOOKS } from './car.js';
 
 const smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -269,10 +269,10 @@ export function createScene(canvas, track, light, art, old) { // old: 前のス�
     const X = (x) => w / 2 + (x / 3.2) * w, Z = (z) => h / 2 + (z / 6.6) * h; if ('filter' in c) c.filter = 'blur(4px)'; c.fillStyle = 'rgba(4,6,10,.8)';
     for (const [x, z, a, b] of [[0, -2.5, 1.9, 0.5], [0, -1.4, 0.45, 2], [0, 0.6, 1.5, 1.9], [0, 1.7, 1, 0.9], [0, 2.25, 1, 0.5], [-0.8, -1.72, 0.36, 0.8], [0.8, -1.72, 0.36, 0.8], [-0.77, 1.66, 0.45, 0.8], [0.77, 1.66, 0.45, 0.8]]) c.fillRect(X(x - a / 2), Z(z - b / 2), (a / 3.2) * w, (b / 6.6) * h);
   }, { repeat: false }) }, 6)); shade.renderOrder = 0; me.add(tilt, shade); scene.add(me);
-  const ghost = new THREE.Group(), veil = ghostMaterial(), deep = new THREE.MeshBasicMaterial({ colorWrite: false });
-  for (const [mat, order] of [[deep, 1], [veil, 2]]) { const m = new THREE.Mesh(model.whole, mat); m.renderOrder = order; ghost.add(m); } // 先に奥行きだけ描き、中が透けないようにする
-  const model2 = new THREE.Group(), gold = ghostMaterial('#e0a020', '#fff3c4'); for (const [mat, order] of [[deep, 1], [gold, 2]]) { const m = new THREE.Mesh(model.whole, mat); m.renderOrder = order; model2.add(m); } // 手本の車
-  scene.add(ghost, model2); for (const o of [me, ghost, model2]) o.rotation.order = 'YXZ';
+  // 敵の車。車輪は回さず1つにまとめて軽くし、ブレーキの灯りだけ分ける
+  const foe = new THREE.Group(), foePaint = paintMaterial(), foeLamp = lampMat.clone(), foeShade = shade.clone(), dress = (m, kind) => { const u = m.userData.look, [a, b, c] = LOOKS[kind]; u.cBase.value.set(a); u.cHot.value.set(b); u.cTeal.value.set(c); };
+  foe.add(new THREE.Mesh(model.body, foePaint), new THREE.Mesh(model.lamp, foeLamp), foeShade); for (const w of model.spots) { const m = new THREE.Mesh(w.geo, foePaint); m.position.set(w.x, model.radius, w.z); if (w.flip) m.rotation.y = Math.PI; foe.add(m); }
+  foe.visible = false; scene.add(foe); for (const o of [me, foe]) o.rotation.order = 'YXZ';
 
   // 砂ぼこりとタイヤの煙。広がりながら消える
   const N = light ? 44 : 70, dust = { p: new Float32Array(N * 3), c: new Float32Array(N * 4), z: new Float32Array(N), v: new Float32Array(N * 3), life: new Float32Array(N), next: 0, due: 0 };
@@ -326,13 +326,13 @@ export function createScene(canvas, track, light, art, old) { // old: 前のス�
       glare.visible = !!look.glare; if (look.glare) { const e = 0.1; glare.position.set(Math.cos(SUN) * Math.cos(e), Math.sin(e), -Math.sin(SUN) * Math.cos(e)).multiplyScalar(1800); glare.lookAt(0, 0, 0); }
       const to = track.at(C.end + 50).a + (windy < 0 ? Math.PI : 0); cloth.dir.value.set(Math.cos(to), -Math.sin(to)); cloth.strong.value = windy ? 1 : weather === 'rain' ? 0.25 : 0.4;
     },
-    setCar(kind) { const u = paint.userData.look, [a, b, c] = LOOKS[kind]; u.cBase.value.set(a); u.cHot.value.set(b); u.cTeal.value.set(c); },
+    setCar(kind) { dress(paint, kind); }, setFoe(kind) { dress(foePaint, kind); },
     // 重い端末では、次の走りから画面の細かさを下げる
     lighten() { if (ratio <= 0.8) return false; ratio = Math.max(0.8, ratio * 0.8); resize(); return true; },
     get ratio() { return ratio; },
     reset() { cam.ready = false; dust.life.fill(0); dust.c.fill(0); dg.attributes.color.needsUpdate = true; },
-    // pose: {x,y,a}, car: 物理の状態, other: 昨日の自分 {x,y,a} か null, guide: 手本の車 か null, wide: 題名と紹介画像用の、引いた眺め
-    draw(pose, car, other, guide, dt, wide) {
+    // pose: {x,y,a}, car: 物理の状態, rival: 敵の車 {x,y,a,brake} か null, wide: 題名と紹介画像用の、引いた眺め
+    draw(pose, car, rival, dt, wide) {
       now.time.value = (now.time.value + dt) % 1000;
       set(me, pose.x, pose.y, pose.a);
       const calm = Math.min(1, car.v / 12), gas = car.phase === 'gas';
@@ -345,13 +345,7 @@ export function createScene(canvas, track, light, art, old) { // old: 前のス�
       const away = pose.a + slip - SUN; shade.position.set(-Math.sin(away) * 0.3, 0.012, Math.cos(away) * 0.3);
       lampMat.color.set(car.brake > 0 ? '#ff2a14' : '#3a0805');
 
-      for (const [who, o, skin, lane] of [[ghost, other, veil, guide ? 3 : 3.6], [model2, guide, gold, 5.9]]) {
-        who.visible = !!o; if (!o) continue;
-        // 直線では重ならないよう、左の車線に寄せて見せる（道のり方向の位置は記録のまま）
-        const q = track.locate(o.x, o.y, o.s), out = lane * smooth((q.s - C.end + 10) / 90);
-        set(who, o.x - Math.sin(q.a) * out, o.y + Math.cos(q.a) * out, o.a);
-        skin.uniforms.alpha.value = 0.22 + 0.6 * smooth((Math.hypot(who.position.x - me.position.x, who.position.z - me.position.z) - 0.8) / 2.6);
-      }
+      foe.visible = !!rival; if (rival) { set(foe, rival.x, rival.y, rival.a); foeShade.position.copy(shade.position); foeLamp.color.set(rival.brake > 0.5 ? '#ff2a14' : '#3a0805'); }
 
       // カメラ。曲がる先を少しのぞく
       const s = car.s, look = track.at(s + 16 + car.v * 0.45);
@@ -391,6 +385,6 @@ export function createScene(canvas, track, light, art, old) { // old: 前のス�
       const keep = new Set([...Object.values(art), skyMat.map]), drop = (m) => { if (m.map && !keep.has(m.map)) m.map.dispose(); m.dispose(); };
       scene.traverse((o) => { o.geometry?.dispose(); o.dispose?.(); if (o.material) [o.material].flat().forEach(drop); }); pm.dispose();
     },
-    warmUp() { const was = [rain.visible, glare.visible]; ghost.visible = model2.visible = puff.visible = rain.visible = glare.visible = true; for (const t of Object.values(art)) if (t.isTexture) renderer.initTexture(t); renderer.compile(scene, camera); [rain.visible, glare.visible] = was; },
+    warmUp() { const was = [rain.visible, glare.visible]; foe.visible = puff.visible = rain.visible = glare.visible = true; for (const t of Object.values(art)) if (t.isTexture) renderer.initTexture(t); renderer.compile(scene, camera); [rain.visible, glare.visible] = was; },
   };
 }

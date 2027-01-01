@@ -107,7 +107,7 @@ export async function loadSound() {
     if (freq) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq; src.connect(f).connect(g); } else src.connect(g);
     g.connect(out); src.start(); return { g: g.gain, r: src.playbackRate };
   };
-  const L = { low: loop(low, 2400), high: loop(high), tyre: loop(rough, 2600), sq: loop(squeal), shower: loop(rough, 5200), wind: loop(wind), stone: loop(rough, 900) };
+  const L = { low: loop(low, 2400), high: loop(high), tyre: loop(rough, 2600), sq: loop(squeal), shower: loop(rough, 5200), wind: loop(wind), stone: loop(rough, 900), foe: loop(low, 1700) };
   const to = (p, v, t) => p.setTargetAtTime(v, ctx.currentTime, t);
   const crack = (v) => { const a = ctx.createBufferSource(), g = ctx.createGain(); a.buffer = pop; a.playbackRate.value = 0.85 + Math.random() * 0.4; g.gain.value = v; a.connect(g).connect(out); a.start(); }; // 変速や踏み込みの破裂音
   let gear = 0, roar = 0, shift = 0, before = '', storm = 0, wet = 0;
@@ -119,6 +119,9 @@ export async function loadSound() {
     mute(off) { main.gain.setTargetAtTime(off ? 0 : 1, ctx.currentTime, 0.03); },
     rest(away) { if (away) ctx.suspend?.().catch(() => {}); else if (now) ctx.resume?.().catch(() => {}); }, // 画面を離れたら止める
     setWeather(w) { storm = { tail: 0.16, head: 0.22 }[w] || 0; wet = w === 'rain' ? 1 : 0; },
+    // 敵の車の音。近いほど大きい。自分がブレーキを踏んでいる間は鳴らさない
+    foe(f, car) { const near = f ? 1 / (1 + (Math.hypot(f.x - car.x, f.y - car.y) / 9) ** 2) : 0; to(L.foe.g, f && car.phase !== 'brake' && f.brake < 0.5 ? 0.42 * near : 0, 0.05); if (f) to(L.foe.r, 0.75 + f.v / 95 * (1 + Math.max(-0.08, Math.min(0.08, (car.v - f.v) * Math.sign(f.s - car.s) * 0.006))), 0.05); },
+    bump() { const a = ctx.createBufferSource(), g = ctx.createGain(); a.buffer = pop; a.playbackRate.value = 0.5; g.gain.value = 0.8; a.connect(g).connect(out); a.start(); }, // 車どうしが触れた
     play() { gear = 1; roar = 0; shift = 0; before = ''; to(out.gain, 0.8, 0.05); },
     hush(t = 0.4) { to(out.gain, 0, t); },
     update(car, dt) {
@@ -143,4 +146,4 @@ export async function loadSound() {
     },
   };
 }
-const silent = { ready: true, async wake() {}, scene() {}, mute() {}, rest() {}, setWeather() {}, play() {}, hush() {}, update() {} };
+const silent = { ready: true, async wake() {}, scene() {}, mute() {}, rest() {}, setWeather() {}, play() {}, hush() {}, update() {}, foe() {}, bump() {} };

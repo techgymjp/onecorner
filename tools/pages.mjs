@@ -10,7 +10,7 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 const base = Object.keys(TEXT.en).sort().join(), bad = [];
 for (const [k, t] of Object.entries(TEXT)) {
   if (Object.keys(t).filter((x) => x !== 'titleLines').sort().join() !== base) bad.push(k + ' 項目が足りない');
-  if (!t.post.includes('{t}') || !t.diff.includes('{d}') || t.steps.flat().length !== 6 || !t.early.includes('{m}') || !t.late.includes('{m}') || t.map.length !== 2 || !t.next.includes('{r}') || !t.next.includes('{c}') || !t.series.includes('{p}') || !t.up.includes('{r}') || t.weather.length !== 6 || t.cars.length !== 4 || t.ranks.length !== 6 || t.rules.length !== 6 || !t.rules[3].includes('{d}') || !/\{x\}.*\{s\}|\{s\}.*\{x\}/.test(t.rules[5])) bad.push(k + ' 差し込みが足りない');
+  if (!t.post.includes('{t}') || !t.diff.includes('{d}') || t.steps.flat().length !== 6 || !t.early.includes('{m}') || !t.late.includes('{m}') || t.map.length !== 2 || !t.next.includes('{r}') || !t.next.includes('{c}') || !t.series.includes('{p}') || !t.up.includes('{r}') || t.weather.length !== 6 || t.cars.length !== 4 || t.foes.length !== 2 || t.foeTips.length !== 2 || t.stages.length !== 6 || !t.clearRule.includes('{n}') || t.ranks.length !== 6 || t.rules.length !== 6 || !t.rules[3].includes('{d}') || !/\{x\}.*\{s\}|\{s\}.*\{x\}/.test(t.rules[5])) bad.push(k + ' 差し込みが足りない');
 }
 const phone = await browser.newPage({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
 await phone.goto(url + '?debug'); await phone.waitForSelector('#start:enabled');
@@ -36,7 +36,7 @@ await pc.click('#openHow'); await pc.screenshot({ path: `${dir}/901-pc-how.png` 
 if (process.argv.includes('--ogp')) {
   const og = await browser.newPage({ viewport: { width: 1200, height: 630 }, locale: 'ja-JP' });
   await og.goto(url + '?debug'); await og.waitForSelector('#start:enabled');
-  await og.evaluate(() => { window.game.still({ turn: 0.6, back: 7.6, up: 2, fov: 46, tilt: 1.6 }); document.querySelectorAll('nav,#lang').forEach((e) => e.remove());
+  await og.evaluate(() => { window.game.still({ turn: 0.6, back: 7.6, up: 2, fov: 46, tilt: 1.6 }); document.querySelectorAll('nav,#lang,#mute').forEach((e) => e.remove());
     const h = document.querySelector('h1'), t = document.querySelector('#title'); t.style.cssText = 'align-items:flex-start;padding:34px 60px'; h.style.cssText = 'margin:0;font-size:136px;text-align:left;line-height:1.1';
     const p = document.createElement('p'); p.textContent = 'One Corner'; p.style.cssText = 'margin:4px 0 auto 8px;font:700 40px/1.2 system-ui;color:#fff;text-shadow:0 2px 14px #0b1c3880'; t.append(p); });
   await og.screenshot({ path: 'img/ogp.png' });

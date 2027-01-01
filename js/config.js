@@ -25,15 +25,16 @@ export const CONFIG = {
 
   // ステージ。書いた所だけが、上の track から変わる。どれも架空の形で、実在のコーナーの長さや角度は使わない
   // calm=手本の車が、まねしても失敗しにくい走りをする。数字は最速より何秒遅くてよいか（他のステージは modelGap）
+  // foe=敵の車が、手本より何秒遅いか（小さいほど手ごわい）
   // rev=このステージの形を変えたら増やす。古い形での記録と競わなくなる（クリアは残る）
   // kink=手前の逆向きの曲がり / tightLast=奥の方がきつい / down=下りの高さ（重さで前へ引かれる） / maxBend=いっぱいに切った時の曲がり
   stages: [
-    { id: 'open' },                                                                 // せまく入って、広く出る
-    { id: 'hairpin', rev: 2, calm: 0.7, approach: 190, entryEase: 14, entryRadius: 27, entryAngle: 104, openEase: 24, exitRadius: 90, exitAngle: 6, exitEase: 20, straight: 600, halfWidthEntry: 9, halfWidthExit: 10.5, maxBend: 1 / 19 },
-    { id: 'fast', rev: 2, calm: 0.7, entryEase: 34, entryRadius: 115, entryAngle: 46, openEase: 30, exitRadius: 240, exitAngle: 9, exitEase: 30, straight: 600, halfWidthEntry: 10, halfWidthExit: 11.5 },
-    { id: 'ess', approach: 130, kinkRadius: 105, kinkAngle: 24, kinkEase: 20, entryEase: 20, entryRadius: 58, entryAngle: 66, openEase: 28, exitRadius: 170, exitAngle: 8, exitEase: 20, straight: 600 },
-    { id: 'down', approach: 165, entryEase: 26, entryRadius: 74, entryAngle: 62, openEase: 30, exitRadius: 190, exitAngle: 9, exitEase: 20, straight: 600, down: 17 },
-    { id: 'closing', entryEase: 24, entryRadius: 125, entryAngle: 34, openEase: 30, exitRadius: 50, exitAngle: 46, exitEase: 34, straight: 600, tightLast: true },
+    { id: 'open', foe: 1.7 },                                                                 // せまく入って、広く出る
+    { id: 'hairpin', foe: 2.3, rev: 2, calm: 0.7, approach: 190, entryEase: 14, entryRadius: 27, entryAngle: 104, openEase: 24, exitRadius: 90, exitAngle: 6, exitEase: 20, straight: 600, halfWidthEntry: 9, halfWidthExit: 10.5, maxBend: 1 / 19 },
+    { id: 'fast', foe: 1.15, rev: 2, calm: 0.7, entryEase: 34, entryRadius: 115, entryAngle: 46, openEase: 30, exitRadius: 240, exitAngle: 9, exitEase: 30, straight: 600, halfWidthEntry: 10, halfWidthExit: 11.5 },
+    { id: 'ess', foe: 1.6, approach: 130, kinkRadius: 105, kinkAngle: 24, kinkEase: 20, entryEase: 20, entryRadius: 58, entryAngle: 66, openEase: 28, exitRadius: 170, exitAngle: 8, exitEase: 20, straight: 600 },
+    { id: 'down', foe: 1.05, approach: 165, entryEase: 26, entryRadius: 74, entryAngle: 62, openEase: 30, exitRadius: 190, exitAngle: 9, exitEase: 20, straight: 600, down: 17 },
+    { id: 'closing', foe: 1.3, entryEase: 24, entryRadius: 125, entryAngle: 34, openEase: 30, exitRadius: 50, exitAngle: 46, exitEase: 34, straight: 600, tightLast: true },
   ],
 
   car: {
@@ -75,7 +76,16 @@ export const CONFIG = {
   },
 
   // 1回のゲーム。6つの天気を続けて走る
-  series: { gravel: 40, clear: 4, intro: 2400, pause: 5000 }, // 砂利で止まった回の秒数 / クリアに必要な、走り切った回数 / 車の紹介（ミリ秒） / 次の走りへ自動で進むまで（ミリ秒）
+  series: { gravel: 40, clear: 4, intro: 2400, pause: 5000 }, // 砂利で止まった回の秒数 / クリアに必要な勝ちの数 / 車の紹介（ミリ秒） / 次の走りへ自動で進むまで（ミリ秒）
+
+  // 敵の車
+  foe: {
+    head: 9,              // スタートで、自分より何m前にいるか
+    before: { dive: -2.6, wait: 2.8 }, after: 4, // 入口までの車線と、出口から先の車線（−が右）
+    power: [0.7, 0.8, 0.9, 1, 1.15, 1.3], // 1戦目から6戦目までの手ごわさ。0.7なら、手本との差が3割広がる
+    near: 12, room: 2.7, dodge: 7, back: 1.2, // よけ始める前後の距離 / 空ける横の間 / よける速さ / 元の車線へ戻る速さ
+    long: 5, wide: 1.85, rub: 3, // 触れたとみなす前後と横の間 / こすった時の減速
+  },
 
   // 段の条件
   rank: { near: 0.15, same: 0.05, times: 10, brakeDip: 0.22 }, // 手本との差 / そろえる幅 / 回数 / ブレーキを緩めて踏み直したとみなす量

@@ -1,7 +1,7 @@
-// 上から見た図。自分の線（橙）と昨日の自分の線（水色）、踏み始めた場所の旗、直す向きの矢印
-const MINE = '#ff6a3c', PAST = '#7fe3f5';
+// 上から見た図。自分の線（橙）と昨日の自分の線（水色）、手本の線（金）、踏み始めた場所の旗、直す向きの矢印
+const MINE = '#ff6a3c', PAST = '#7fe3f5', GUIDE = '#f2c14e';
 
-export function drawMap(canvas, track, { mine, past, push, pastPush, target }) {
+export function drawMap(canvas, track, { mine, past, guide, push, pastPush, target }) {
   const W = canvas.clientWidth, H = canvas.clientHeight, k = Math.min(3, devicePixelRatio || 1); if (!W || !H) return;
   canvas.width = W * k; canvas.height = H * k; const g = canvas.getContext('2d'); g.scale(k, k); g.lineJoin = g.lineCap = 'round';
   const C = track.corner, from = C.enter - 22, to = C.end + 22, all = [];
@@ -26,6 +26,7 @@ export function drawMap(canvas, track, { mine, past, push, pastPush, target }) {
     trace([[x, y - h], [x + 16 * d, y - h + 6], [x, y - h + 12]]); g.closePath(); g.lineWidth = 3; g.strokeStyle = '#14282f'; g.stroke(); g.fillStyle = color; g.fill();
     g.beginPath(); g.arc(x, y, 3.6, 0, 7); g.fillStyle = color; g.fill(); g.lineWidth = 1.5; g.stroke();
   };
+  if (guide) line(guide, GUIDE);
   if (past) line(past, PAST, pastPush);
   line(mine, MINE, push);
   // 矢印。道の外側に、踏む場所をどちらへ動かすかを描く
