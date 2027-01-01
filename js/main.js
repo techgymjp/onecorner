@@ -45,7 +45,7 @@ const putGap = (e, isBest, diff) => {
 function showReady() { if (!series) return; $('count').textContent = `${T.stage} ${stage + 1}`; $('stageName').textContent = T.stages[stage]; $('carName').textContent = carName(series.car); $('skyName').textContent = `${series.i + 1}/${series.order.length}  ${skyName(series.order[series.i])}`; }
 function showStages() {
   $('stageList').replaceChildren(...STAGES.map((st, i) => {
-    const b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('span'), t = document.createElement('small'), open = isOpen(i, done), sum = bestTotal(st.id); b.disabled = !open;
+    const b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('span'), t = document.createElement('small'), open = isOpen(i, done), sum = bestTotal(tracks[i].key); b.disabled = !open;
     b.className = done.includes(st.id) ? 'done' : ''; n.textContent = `${i + 1}. ${T.stages[i]}`; t.textContent = sum ? sum.toFixed(3) : ''; b.append(c, n, t); b.addEventListener('click', () => newGame(i)); return b;
   }));
   if (document.body.dataset.screen === 'stages') [...$('stageList').children].forEach((b, i) => drawShape(b.firstChild, tracks[i], b.disabled ? '#14282f59' : b.className ? '#1c7480' : '#14282f'));
@@ -129,7 +129,7 @@ function goOn() {
   if (mode !== 'after') return;
   clearTimeout(timer);
   if (++series.i < series.order.length) { choose({ weather: series.order[series.i], car: series.car }); run(); return; }
-  const sum = totalOf(series.runs), was = loadTotal(STAGES[stage].id, series.car); Object.assign(series, { sum, best: series.runs.some(Boolean) && (!was || sum < was), diff: was ? sum - was : null }); if (series.best) saveTotal(STAGES[stage].id, series.car, sum);
+  const sum = totalOf(series.runs), was = loadTotal(track.key, series.car); Object.assign(series, { sum, best: series.runs.some(Boolean) && (!was || sum < was), diff: was ? sum - was : null }); if (series.best) saveTotal(track.key, series.car, sum);
   series.cleared = isClear(series.runs); if (series.cleared && !done.includes(STAGES[stage].id)) { done = [...done, STAGES[stage].id]; saveClear(done); }
   mode = 'total'; cancelAnimationFrame(raf); raf = 0; showTotal(); showRank(); screen('total');
 }

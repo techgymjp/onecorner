@@ -24,11 +24,13 @@ export const CONFIG = {
   },
 
   // ステージ。書いた所だけが、上の track から変わる。どれも架空の形で、実在のコーナーの長さや角度は使わない
+  // calm=手本の車が、まねしても失敗しにくい走りをする。数字は最速より何秒遅くてよいか（他のステージは modelGap）
+  // rev=このステージの形を変えたら増やす。古い形での記録と競わなくなる（クリアは残る）
   // kink=手前の逆向きの曲がり / tightLast=奥の方がきつい / down=下りの高さ（重さで前へ引かれる） / maxBend=いっぱいに切った時の曲がり
   stages: [
     { id: 'open' },                                                                 // せまく入って、広く出る
-    { id: 'hairpin', approach: 190, entryEase: 14, entryRadius: 27, entryAngle: 104, openEase: 24, exitRadius: 90, exitAngle: 6, exitEase: 20, straight: 600, halfWidthEntry: 6.5, halfWidthExit: 8, maxBend: 1 / 19 },
-    { id: 'fast', entryEase: 34, entryRadius: 115, entryAngle: 46, openEase: 30, exitRadius: 240, exitAngle: 9, exitEase: 30, straight: 600, halfWidthEntry: 7.5, halfWidthExit: 9 },
+    { id: 'hairpin', rev: 2, calm: 0.7, approach: 190, entryEase: 14, entryRadius: 27, entryAngle: 104, openEase: 24, exitRadius: 90, exitAngle: 6, exitEase: 20, straight: 600, halfWidthEntry: 9, halfWidthExit: 10.5, maxBend: 1 / 19 },
+    { id: 'fast', rev: 2, calm: 0.7, entryEase: 34, entryRadius: 115, entryAngle: 46, openEase: 30, exitRadius: 240, exitAngle: 9, exitEase: 30, straight: 600, halfWidthEntry: 10, halfWidthExit: 11.5 },
     { id: 'ess', approach: 130, kinkRadius: 105, kinkAngle: 24, kinkEase: 20, entryEase: 20, entryRadius: 58, entryAngle: 66, openEase: 28, exitRadius: 170, exitAngle: 8, exitEase: 20, straight: 600 },
     { id: 'down', approach: 165, entryEase: 26, entryRadius: 74, entryAngle: 62, openEase: 30, exitRadius: 190, exitAngle: 9, exitEase: 20, straight: 600, down: 17 },
     { id: 'closing', entryEase: 24, entryRadius: 125, entryAngle: 34, openEase: 30, exitRadius: 50, exitAngle: 46, exitEase: 34, straight: 600, tightLast: true },

@@ -16,7 +16,7 @@
 |---|---|
 | `npm start` | 手元で動かす（http://localhost:8080） |
 | `npm test` | 遊びの土台が崩れていないかを見る |
-| `node tools/models.mjs` | 144通りの条件で最速の走りを探し、手本を作り直す（約90秒。`try` を付けると6ステージだけ調べる） |
+| `node tools/models.mjs` | 144通りの条件で最速の走りを探し、手本を作り直す（約90秒。`hairpin fast` のように書くと、そのステージだけ直す。`try` を付けると6ステージを調べるだけ） |
 | `npm run balance` | 突っ込んだ走りと待った走りの差を、細かく測る |
 | `node tools/play.mjs <保存先> first` / `ghost` / `rain` / `looks` / `stages` / `full` | 画面を自動で操作して撮る（Playwright が必要） |
 | `node tools/pages.mjs <保存先> --ogp` | 20か国語の表示を確かめ、紹介画像を作り直す |

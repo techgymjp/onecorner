@@ -9,7 +9,7 @@ export function makeRule(track, weather = 'day', kind = 'normal') {
   const w = CONFIG.weather[weather], c = { tail: 0, tailPower: 0, ...CONFIG.car, ...CONFIG.cars[kind], ...(track.config.maxBend && { steerCurve: track.config.maxBend }) }, C = track.corner, out = track.at(C.end + 50).a, wind = w.wind || 0;
   const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   return {
-    key: `${track.id === 'open' ? '' : `${track.id}.`}${weather}-${kind}`, weather, kind, c,
+    key: `${track.id === 'open' ? '' : `${track.key}.`}${weather}-${kind}`, weather, kind, c,
     along: (a) => wind * Math.cos(a - out), // 車の向きに対する追い風
     hold(s, n, a) {
       let g = 1;

@@ -85,7 +85,7 @@ test('1回のゲーム: 6つの天気を1度ずつ。車と順番は毎回変わ
 // ステージ
 for (const road of roads.slice(1)) test(`ステージ ${road.id}: 触れなければ砂利。早すぎても砂利。一言どおりに直すと速くなる`, () => {
   const rule = makeRule(road), m = MODELS[rule.key], go = (p, o) => drive(p, { track: road, rule, ...o }), base = { ...m, letGo: undefined };
-  assert.equal(go({ ...m, brakeAt: 1e9 }).car.outcome, 'gravel'); assert.equal(go({ ...base, letGo: m.push - 20 }).car.outcome, 'gravel');
+  assert.equal(go({ ...m, brakeAt: 1e9 }).car.outcome, 'gravel'); const soon = go({ ...base, letGo: m.push - 20 }); assert.ok(soon.car.outcome === 'gravel' || (soon.car.strayed && soon.time > go(m).time)); assert.equal(go({ ...base, letGo: m.push - 30 }).car.outcome, 'gravel'); // 20m早いと砂利か、はみ出して遅い。30m早いと砂利
   let told = 0; for (const d of [-8, -4, 8, 14, 22]) { const notes = createLog(), p = { ...base, letGo: m.push + d }, r = go(p, { watch, notes }), v = judgeNow(notes, r.car, road); if (!v.meters) continue; told++; assert.ok(go({ ...p, letGo: v.target }).time < r.time, `${d} ${JSON.stringify(v)}`); }
   assert.ok(told >= 3, `一言 ${told}回`);
 });

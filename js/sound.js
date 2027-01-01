@@ -1,39 +1,68 @@
 // 音。通信はしない。遊び始める前に、使う音をすべて作り終えておく。
 const GEARS = [0, 112, 142, 174, 208, 244, 276]; // 時速。ここで1段上がる
 
-// 曲。このゲームのために書いたもの。1周は8小節。静かな層（和音と、はじく音）と、走る層（低い音の刻みと太鼓）を別々に作り、場面で混ぜる
-const BEAT = 60 / 88, LOOP = BEAT * 32, hz = (m) => 440 * 2 ** ((m - 69) / 12);
-const CHORDS = [[50, 57, 62, 65], [50, 57, 62, 64], [46, 53, 58, 62], [46, 53, 57, 62], [43, 50, 58, 62], [43, 50, 57, 58], [45, 52, 57, 62], [45, 52, 55, 61]];
-const TUNE = [[0, 74], [1.5, 75], [2, 74], [3, 69], [6, 70], [7, 69], [8, 74], [9.5, 77], [10, 74], [12, 70], [14.5, 69], [16, 67], [17, 70], [18, 74], [19.5, 75], [20, 74], [23, 70], [24, 69], [25.5, 70], [26, 69], [28, 76], [29, 74], [30, 73]]; // [拍, 音の高さ]
+// 曲。このゲームのために書いたもの。1分152拍、1周は16小節。歌う層（メロディと和音）と、走る層（太鼓、低い音、ひずんだギター）を別々に作り、場面で混ぜる
+const BEAT = 60 / 152, BARS = 16, LOOP = BEAT * 4 * BARS, hz = (m) => 440 * 2 ** ((m - 69) / 12);
+const MIN = [0, 3, 7], MAJ = [0, 4, 7], D = [38, MIN], Bb = [34, MAJ], F = [41, MAJ], C = [36, MAJ], G = [43, MIN], A = [33, MAJ];
+const CHORDS = [D, Bb, F, C, D, Bb, C, C, G, Bb, D, C, G, Bb, A, A];
+const TUNE = [ // [拍, 音の高さ, 長さ]
+  [0, 74, 0.7], [0.75, 74, 0.7], [1.5, 76, 0.5], [2, 77, 1.5], [3.5, 76, 0.5], [4, 74, 1.5], [5.5, 72, 0.5], [6, 70, 1], [7, 72, 1],
+  [8, 69, 0.7], [8.75, 72, 0.7], [9.5, 77, 0.5], [10, 81, 1.5], [11.5, 79, 0.5], [12, 79, 2.5], [14.5, 76, 0.5], [15, 72, 1],
+  [16, 74, 0.7], [16.75, 74, 0.7], [17.5, 76, 0.5], [18, 77, 1.5], [19.5, 79, 0.5], [20, 81, 1.5], [21.5, 77, 0.5], [22, 74, 1], [23, 77, 1],
+  [24, 79, 0.7], [24.75, 79, 0.7], [25.5, 81, 0.5], [26, 79, 1], [27, 76, 1], [28, 76, 3],
+  [32, 82, 1.5], [33.5, 81, 0.5], [34, 79, 1], [35, 74, 1], [36, 77, 1.5], [37.5, 79, 0.5], [38, 77, 1], [39, 74, 1],
+  [40, 81, 1.5], [41.5, 79, 0.5], [42, 77, 1], [43, 76, 1], [44, 79, 2], [46, 76, 1], [47, 72, 1],
+  [48, 74, 0.7], [48.75, 79, 0.7], [49.5, 82, 0.5], [50, 86, 2], [52, 84, 0.7], [52.75, 82, 0.7], [53.5, 81, 0.5], [54, 77, 2],
+  [56, 76, 0.7], [56.75, 81, 0.7], [57.5, 85, 0.5], [58, 88, 2], [60, 85, 1.5], [61.5, 81, 0.5], [62, 76, 1], [63, 73, 1]];
+// 端末が重くならないよう、2小節ずつに切って作り、つなげる。音の余韻は次の区切りに重なり、最後の余韻は頭に重なる
 async function song(fill) {
-  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, rate = 24000, tail = 3, o = new Off(2, Math.ceil((LOOP + tail) * rate), rate), out = o.createGain(); out.connect(o.destination);
-  const note = (type, f, at, len, v, { rise = 0.01, pan = 0, cut = 0, bend = 0 } = {}) => {
-    const a = o.createOscillator(), g = o.createGain(); a.type = type; a.frequency.value = f; if (bend) a.frequency.exponentialRampToValueAtTime(bend, at + len * 0.6), a.frequency.setValueAtTime(f, at);
-    g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v, at + rise); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    let end = a; if (cut) { const q = o.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = cut; end = a.connect(q); } end = end.connect(g);
-    if (pan && o.createStereoPanner) { const p = o.createStereoPanner(); p.pan.value = pan; end = end.connect(p); } end.connect(out); a.start(at); a.stop(at + len + 0.02);
-  };
-  fill(note, o, out); const b = await o.startRendering(), n = Math.round(LOOP * rate), r = o.createBuffer(2, n, rate); // 余韻を、次の周の頭に重ねる
-  for (const ch of [0, 1]) { const x = b.getChannelData(ch), y = r.getChannelData(ch); y.set(x.subarray(0, n)); for (let i = n; i < x.length; i++) y[i - n] += x[i]; }
-  let top = 0; for (const ch of [0, 1]) for (const v of r.getChannelData(ch)) top = Math.max(top, Math.abs(v)); for (const ch of [0, 1]) { const y = r.getChannelData(ch); for (let i = 0; i < n; i++) y[i] *= 0.8 / top; } // 大きさをそろえる
-  return r;
+  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, rate = 24000, tail = 2.2, n = Math.round(LOOP * rate), step = BEAT * 8, L = new Float32Array(n), R = new Float32Array(n);
+  for (let from = 0; from < LOOP - 0.01; from += step) {
+    const o = new Off(2, Math.ceil((step + tail) * rate), rate), out = o.createGain(); out.connect(o.destination);
+    const when = (at) => (at >= from - 1e-6 && at < from + step - 1e-6 ? Math.max(0, at - from) : -1); // この区切りで鳴り始める音だけ
+    const note = (type, f, time, len, v, { rise = 0.01, pan = 0, cut = 0, bend = 0, hold = 0, to = out } = {}) => {
+      const at = when(time % LOOP); if (at < 0) return; const a = o.createOscillator(), g = o.createGain(); a.type = type; a.frequency.setValueAtTime(f, at); if (bend) a.frequency.exponentialRampToValueAtTime(bend, at + len * 0.6);
+      g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v, at + rise); if (hold) g.gain.setValueAtTime(v, at + Math.max(rise, len - 0.07)); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+      let end = a; if (cut) { const q = o.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = cut; end = a.connect(q); } end = end.connect(g);
+      if (pan && o.createStereoPanner) { const p = o.createStereoPanner(); p.pan.value = pan; end = end.connect(p); } end.connect(to); a.start(at); a.stop(at + len + 0.02);
+    };
+    fill(note, o, out, when); const b = await o.startRendering(), base = Math.round(from * rate);
+    [L, R].forEach((y, ch) => { const x = b.getChannelData(ch); for (let i = 0; i < x.length; i++) y[(base + i) % n] += x[i]; });
+  }
+  let top = 0; for (const y of [L, R]) for (const v of y) top = Math.max(top, Math.abs(v)); // 大きさをそろえる
+  return { rate, sides: [L, R].map((y) => y.map((v) => v * 0.8 / top)) };
 }
-const calmSong = (note) => {
-  CHORDS.forEach((c, bar) => c.forEach((m, i) => { const at = bar * 4 * BEAT; for (const d of [-0.06, 0.06]) note('triangle', hz(m + d), at, BEAT * 5.4, 0.035, { rise: BEAT * 1.3, pan: (i - 1.5) * 0.3 + d * 3, cut: 900 }); }));
-  for (const [b, m] of TUNE) for (const [k, v, len] of [[1, 0.11, 2.2], [2, 0.045, 1.1], [3, 0.022, 0.5], [5, 0.01, 0.2]]) { note('sine', hz(m) * k, b * BEAT, len, v, { rise: 0.004, pan: 0.15 }); note('sine', hz(m) * k, (b + 0.75) * BEAT, len * 0.8, v * 0.22, { rise: 0.004, pan: -0.5 }); }
+const liveSong = (note) => { // 歌う層
+  for (const [b, m, n] of TUNE) for (const [at, v, pan] of [[b, 1, 0], [b + 0.75, 0.22, -0.6], [b + 1.5, 0.12, 0.6]]) { // 2つ目からは、やまびこ
+    for (const d of at === b ? [-0.09, 0.09] : [0]) note('sawtooth', hz(m + d), at * BEAT, n * BEAT, 0.13 * v, { rise: 0.012, hold: 1, pan, cut: 3600 });
+    if (at === b) note('square', hz(m - 12), at * BEAT, n * BEAT, 0.05, { rise: 0.012, hold: 1, cut: 1800 });
+  }
+  CHORDS.forEach(([root, kind], bar) => { for (const [b, n] of [[0, 1.4], [1.5, 1.4], [3, 0.9]]) kind.forEach((k, i) => { let m = root + k; while (m < 57) m += 12; note('sawtooth', hz(m), (bar * 4 + b) * BEAT, n * BEAT, 0.05, { hold: 1, pan: (i - 1) * 0.5, cut: 1900 }); }); });
 };
-const driveSong = (note, o, out) => {
-  CHORDS.forEach((c, bar) => {
-    for (let i = 0; i < 8; i++) note('sawtooth', hz(c[0] - 12), (bar * 4 + i / 2) * BEAT, BEAT * 0.42, i % 4 ? 0.1 : 0.16, { cut: 320 });
-    for (let i = 0; i < 16; i++) note('triangle', hz(c[[0, 2, 1, 3, 2, 1, 3, 2][i % 8]] + 12), (bar * 4 + i / 4) * BEAT, 0.16, 0.028, { pan: i % 2 ? 0.45 : -0.45, cut: 2200 });
-    for (const [b, v] of bar % 4 === 3 ? [[0, 0.5], [1.5, 0.3], [2.5, 0.36], [3, 0.3], [3.5, 0.42]] : [[0, 0.5], [2.5, 0.34]]) note('sine', 125, (bar * 4 + b) * BEAT, 0.5, v, { rise: 0.003, bend: 46 });
+const driveSong = (note, o, out, when) => { // 走る層
+  const dirty = (gain, cut, v, pan) => { const a = o.createGain(), w = o.createWaveShaper(), f = o.createBiquadFilter(), g = o.createGain(); a.gain.value = gain; w.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 3)); f.type = 'lowpass'; f.frequency.value = cut; g.gain.value = v; let e = a.connect(w).connect(f).connect(g); if (pan && o.createStereoPanner) { const p = o.createStereoPanner(); p.pan.value = pan; e = e.connect(p); } e.connect(out); return a; };
+  const left = dirty(2.2, 3000, 0.13, -0.55), right = dirty(2.2, 2700, 0.13, 0.55), bass = dirty(1.6, 900, 0.26, 0);
+  CHORDS.forEach(([root], bar) => {
+    const t = bar * 4, big = [0, 3, 6]; // ジャッ、ジャッ、ジャッと強く弾く所。間は短く刻む
+    for (let i = 0; i < 8; i++) {
+      note('sawtooth', hz(root), (t + i / 2) * BEAT, BEAT * 0.44, i % 2 ? 0.3 : 0.4, { rise: 0.004, hold: 1, to: bass });
+      for (const [side, d] of [[left, -0.05], [right, 0.06]]) for (const k of big.includes(i) ? [12, 19, 24] : [12]) note('sawtooth', hz(root + k + d), (t + i / 2) * BEAT, BEAT * (big.includes(i) ? 0.95 : 0.24), big.includes(i) ? 0.2 : 0.3, { rise: 0.004, hold: 1, to: side });
+    }
+    for (let b = 0; b < 4; b++) note('sine', 190, (t + b) * BEAT, 0.28, 0.62, { rise: 0.002, bend: 48 });
   });
-  const n = o.createBuffer(1, 2400, o.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 260);
-  for (let i = 0; i < 64; i++) { const s = o.createBufferSource(), g = o.createGain(), f = o.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6000; s.buffer = n; g.gain.value = i % 4 === 2 ? 0.1 : 0.035; s.connect(f).connect(g).connect(out); s.start(i * BEAT / 2); }
+  const hiss = (len, decay) => { const b = o.createBuffer(1, Math.round(len * o.sampleRate), o.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / o.sampleRate * decay); return b; };
+  const snap = hiss(0.25, 17), tick = hiss(0.08, 70), crash = hiss(1.8, 2.6);
+  const hit = (b, beat, v, cut) => { const at = when(beat * BEAT); if (at < 0) return; const s = o.createBufferSource(), g = o.createGain(), f = o.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = cut; s.buffer = b; g.gain.value = v; s.connect(f).connect(g).connect(out); s.start(at); };
+  const snare = (b, v) => { hit(snap, b, 0.34 * v, 900); note('triangle', 230, b * BEAT, 0.14, 0.3 * v, { rise: 0.002, bend: 150 }); };
+  for (let bar = 0; bar < BARS; bar++) {
+    const t = bar * 4, fill = bar % 8 === 7; snare(t + 1, 1); if (!fill) snare(t + 3, 1); else for (let i = 0; i < 8; i++) snare(t + 2 + i / 4, 0.45 + i * 0.08); // 区切りの連打
+    for (let i = 0; i < 8; i++) hit(tick, t + i / 2, i % 2 ? 0.2 : 0.1, 7000); if (bar % 8 === 0) hit(crash, t, 0.2, 4500);
+  }
 };
-// 場面ごとの [静かな層, 走る層, 変わる速さ]。ブレーキの間は曲を止め、タイヤの音だけにする
-const MIX = { title: [0.6, 0, 0.8], how: [0.35, 0, 0.5], stages: [0.55, 0.25, 0.6], ready: [0.3, 0.8, 0.25], run: [0.12, 0.6, 0.3], brake: [0, 0, 0.05], gas: [0.14, 0.7, 1.2], result: [0.45, 0.25, 0.6], total: [0.6, 0.1, 0.8] };
+// 場面ごとの [歌う層, 走る層, 変わる速さ]。ブレーキの間は曲を止め、タイヤの音だけにする。加速で一気に戻る
+const MIX = { title: [0.5, 0.4, 0.3], how: [0.2, 0.15, 0.4], stages: [0.3, 0.42, 0.3], ready: [0.12, 0.6, 0.15], run: [0.08, 0.5, 0.2], brake: [0, 0, 0.05], gas: [0.5, 0.55, 0.25], result: [0.34, 0.3, 0.4], total: [0.5, 0.42, 0.3] };
 
+export const testSongs = () => Promise.all([song(liveSong), song(driveSong)]); // 確認用
 export async function loadSound() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return silent;
@@ -66,12 +95,12 @@ export async function loadSound() {
   });
   const rough = noise(0.35); await rest();
   const wind = noise(0.05); await rest();
-  const songs = []; for (const f of [calmSong, driveSong]) { try { songs.push(await song(f)); } catch { /* 曲が作れない端末では、走る音だけにする */ } await rest(); }
+  const songs = []; for (const f of [liveSong, driveSong]) { try { songs.push(await song(f)); } catch { /* 曲が作れない端末では、走る音だけにする */ } await rest(); }
   const squeal = make(1, (d) => { let p = 0, w = 0; for (let i = 0; i < d.length; i++) { w += (Math.random() * 2 - 1 - w) * 0.004; p += (840 + w * 900) / rate; d[i] = Math.sin(p * 6.283) + 0.5 * Math.sin(p * 12.566 + 1) + (Math.random() - 0.5) * 0.5; } });
 
   const out = ctx.createGain(); out.gain.value = 0;
   const press = ctx.createDynamicsCompressor(); const main = ctx.createGain(); out.connect(press).connect(main).connect(ctx.destination);
-  const layers = songs.map((b) => { const a = ctx.createBufferSource(), g = ctx.createGain(); a.buffer = b; a.loop = true; g.gain.value = 0; a.connect(g).connect(main); a.start(0.05); return g.gain; });
+  const layers = songs.map((b) => { const a = ctx.createBufferSource(), g = ctx.createGain(), q = ctx.createBuffer(2, b.sides[0].length, b.rate); b.sides.forEach((y, i) => q.getChannelData(i).set(y)); a.buffer = q; a.loop = true; g.gain.value = 0; a.connect(g).connect(main); a.start(0.05); return g.gain; });
   let now = ''; const mix = (name) => { if (name === now || !MIX[name]) return; now = name; layers.forEach((g, i) => g.setTargetAtTime(MIX[name][i], ctx.currentTime, MIX[name][2])); };
   const loop = (buffer, freq) => {
     const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buffer; src.loop = true; g.gain.value = 0;

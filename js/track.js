@@ -76,5 +76,5 @@ export function buildTrack(stage = CONFIG.stages[0]) {
   const hill = c.down ? (x) => -c.down * smooth((-x - 2) / 190) : (x) => 6.5 * smooth((-x - 45) / 150) - 9 * smooth((-x - 260) / 900);
   // 坂で前へ引かれる力。下りのステージだけ
   const pull = c.down ? (px, a) => -9.8 * ((hill(px + Math.cos(a)) - hill(px - Math.cos(a))) / 2) : () => 0;
-  return { id: c.id, hill, pull, tightRadius: Math.min(c.entryRadius, c.exitRadius), total, finish: ends[8] + c.straight, corner, curvature, at, halfWidth, locate, config: c };
+  return { id: c.id, key: c.id + (c.rev || ''), hill, pull, tightRadius: Math.min(c.entryRadius, c.exitRadius), total, finish: ends[8] + c.straight, corner, curvature, at, halfWidth, locate, config: c };
 }
