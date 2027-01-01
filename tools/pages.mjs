@@ -36,7 +36,7 @@ for (const k of Object.keys(TEXT)) {
 const pc = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'ja-JP' });
 await pc.goto(url); await pc.waitForSelector('#start:enabled'); await pc.screenshot({ path: `${dir}/900-pc.png` });
 // 小さい画面と横向きで、大事な所が隠れていないか。初めての1戦の案内も
-for (const [w, h] of [[320, 568], [844, 390]]) for (const k of ['ja', 'en', 'ru', 'ta', 'ar']) {
+for (const [w, h] of [[320, 568], [360, 640], [844, 390]]) for (const k of ['ja', 'en', 'ru', 'ta', 'ar']) {
   const p = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }); await p.goto(url + '?debug'); await p.waitForSelector('#start:enabled'); await p.selectOption('#lang', k);
   const low = (x) => p.evaluate((x) => { const b = [...document.querySelectorAll(x)].pop().getBoundingClientRect(); return Math.round(b.bottom - innerHeight); }, x);
   for (const s of ['how', 'total', 'ready']) { await p.evaluate((s) => { window.game.demo(s); document.getElementById('hint').hidden = s !== 'ready'; }, s); if (['ja', 'ta'].includes(k)) await p.screenshot({ path: `${dir}/960-${w}-${k}-${s}.png` }); if (s === 'how' && await low('#steps li') > 0) bad.push(`${w} ${k} 操作の3つが隠れる ${await low('#steps li')}`); if (s === 'total' && await p.evaluate(() => { const c = document.querySelector('#total .card'); return c.scrollHeight > c.clientHeight + 1; })) bad.push(`${w} ${k} 段の説明が隠れる ${await p.evaluate(() => { const c = document.querySelector('#total .card'); return c.scrollHeight - c.clientHeight; })}`); }

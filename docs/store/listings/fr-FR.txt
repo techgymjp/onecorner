@@ -1,0 +1,79 @@
+Un seul virage : jeu de course
+
+Freine, tourne, relâche. Jeu de course 3D à un doigt, avec un seul virage.
+
+Un seul virage est un jeu de course de voitures en 3D qui ne garde que le meilleur : le virage. Pas de longs tours, pas de menus remplis d’améliorations. Tu arrives à fond, tu freines, tu tournes et tu choisis le bon moment pour relâcher.
+
+Plonger et passer devant, ou attendre et doubler à la sortie ? Une course dure environ 30 secondes : parfait pour une petite pause, à une main, téléphone à la verticale.
+
+■ UN SEUL DOIGT SUFFIT
+• Touche l’écran: Frein. Tire vers le bas pour freiner plus fort
+• Déplace à gauche ou à droite: Tourner
+• Lève le doigt: Plein gaz. Une seule fois : tu ne pourras plus freiner
+
+Pas de bouton d’accélérateur, pas besoin d’incliner le téléphone. Touche l’écran où tu veux : c’est ton frein et ton volant. Facile à prendre en main, mais le point de freinage fait toute la différence.
+
+Trop tôt, tu élargis. Trop tard, tu manques de vitesse en ligne droite. Si tu entres trop loin dans le gravier, tu t’y arrêtes.
+
+■ SIX VIRAGES À MAÎTRISER
+1. Virage qui s’ouvre
+2. Épingle
+3. Virage rapide
+4. Virage en S
+5. Virage en descente
+6. Virage qui se referme
+
+Chaque étape demande une trajectoire différente. Ralentis bien dans l’épingle, garde de la vitesse dans le virage rapide, place la voiture tôt dans le S. Tous les circuits sont fictifs et modélisés en 3D.
+
+■ LA MÉTÉO ET LA VOITURE CHANGENT TOUT
+Météo: Midi, Matin froid, Pluie, Vent arrière, Vent de face, Soir
+Voiture: Voiture normale, Voiture lourde, Voiture légère, Arrière glissant
+
+Une partie enchaîne les six météos. La voiture et l’ordre sont tirés au hasard. S’arrêter dans les graviers compte 40 secondes.
+
+La pluie rend la piste glissante, les pneus froids accrochent tard et le vent déplace ton point de freinage. Le moteur, les pneus et la musique suivent ta conduite.
+
+■ COURSE CONTRE UN RIVAL
+Une voiture rivale part juste devant toi. Le premier à l’arrivée gagne. La toucher te ralentit un peu.
+
+• Rival fonceur: Il entre devant mais sort lentement. Reste calme et tu peux le doubler.
+• Rival patient: Il freine tôt et sort vite. Même doublé, il te poursuit.
+
+Gagne 4 des 6 courses pour ouvrir l’étape suivante.
+
+Tu sais avant le départ quel rival t’attend : prépare ton dépassement.
+
+■ VOIS TA TRAJECTOIRE
+Le plan montre ta trajectoire vue de haut. Le drapeau marque l’endroit où tu as lâché, la flèche le sens à corriger. La ligne bleue du plan est ta meilleure course.
+
+Ton meilleur temps est gardé pour chaque combinaison d’étape, de météo et de voiture : un vrai contre-la-montre contre toi-même.
+
+■ SIX RANGS À GRAVIR
+1. Passant: Atteins l’arrivée
+2. Pas un pilote de rue: Freine une seule fois
+3. Artisan: Après avoir accéléré, évite les graviers
+4. Maître: Approche la voiture modèle à 0.15 s
+5. Messager: Bats la voiture modèle
+6. Légende: Près du rythme modèle, garde l’écart avec lui dans 0.05 s, 10 fois de suite
+
+La vitesse ne suffit pas. Le dernier rang revient à ceux qui savent refaire la même course propre.
+
+■ POUR TOI SI TU AIMES
+• les jeux de course, de voiture et de conduite
+• les épingles et les freinages tardifs
+• le contre-la-montre et les records
+• les jeux rapides à une main
+• les jeux de voiture hors ligne, sans internet
+• les monoplaces à roues découvertes
+
+■ QUESTIONS
+Peut-on jouer hors ligne ?
+Oui. Les circuits, les voitures et le son sont dans l’application. Seules les pubs et le partage demandent une connexion.
+
+Y a-t-il des pubs pendant la course ?
+Non. Quand tu conduis, tu ne vois que la piste et les voitures.
+
+Est-ce un jeu de drift ?
+Non. Seul le temps compte : il faut passer le virage vite et sans glisser.
+
+Ton premier virage finira sûrement dans les graviers. La prochaine fois, attends un peu plus avant de relâcher.

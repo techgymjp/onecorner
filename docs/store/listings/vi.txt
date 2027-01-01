@@ -1,0 +1,79 @@
+Một khúc cua: Game đua xe 3D
+
+Phanh, rẽ, thả tay. Game đua xe ô tô 3D một ngón tay với một khúc cua.
+
+Một khúc cua là game đua xe ô tô 3D chỉ giữ lại phần hay nhất: khúc cua. Không có những vòng đua dài, không có bảng nâng cấp rối mắt. Bạn lao xuống đường thẳng, phanh, rẽ và chọn đúng một khoảnh khắc để thả tay.
+
+Lao vào để vượt lên trước, hay chờ rồi vượt ở lối ra? Mỗi lượt đua khoảng 30 giây, rất hợp với giờ nghỉ ngắn. Bạn chơi bằng một tay, màn hình dọc.
+
+■ CHỈ CẦN MỘT NGÓN TAY
+• Chạm vào màn hình: Phanh. Kéo xuống để phanh mạnh hơn
+• Di chuyển trái phải: Rẽ
+• Nhấc ngón tay: Ga hết cỡ. Chỉ một lần, sau đó không phanh được nữa
+
+Không có nút ga và không cần nghiêng điện thoại. Chạm vào đâu, chỗ đó là phanh và vô lăng. Dễ bắt đầu, nhưng điểm phanh và lực phanh hiện rõ trong thời gian của bạn.
+
+Thả quá sớm, xe văng ra ngoài. Thả quá muộn, xe chậm trên đường thẳng. Lao sâu vào sỏi thì xe dừng luôn ở đó.
+
+■ SÁU KHÚC CUA ĐỂ CHINH PHỤC
+1. Cua mở rộng
+2. Cua tay áo
+3. Cua tốc độ cao
+4. Cua chữ S
+5. Cua xuống dốc
+6. Cua thu hẹp
+
+Mỗi màn cần một đường chạy khác nhau. Giảm tốc thật nhiều ở khúc cua tay áo, giữ tốc độ ở khúc cua nhanh và đặt xe sớm ở khúc chữ S. Mọi đường đua đều là hư cấu và được dựng bằng đồ họa 3D.
+
+■ THỜI TIẾT VÀ XE THAY ĐỔI TẤT CẢ
+Thời tiết: Ban ngày, Sáng lạnh, Mưa, Gió xuôi, Gió ngược, Chiều tà
+Xe: Xe thường, Xe nặng, Xe nhẹ, Xe trượt đuôi
+
+Một ván chạy liên tiếp qua sáu kiểu thời tiết. Xe và thứ tự là ngẫu nhiên. Dừng trong sỏi tính là 40 giây.
+
+Trời mưa làm mặt đường trơn, lốp lạnh bám chậm, còn gió làm thay đổi điểm phanh. Xe nặng khó dừng hơn, xe nhẹ đổi hướng nhanh hơn. Tiếng động cơ, tiếng lốp và nhạc đi theo cách bạn lái.
+
+■ ĐUA VỚI MỘT ĐỐI THỦ
+Một xe đối thủ xuất phát ngay phía trước bạn. Ai về đích trước sẽ thắng. Chạm vào nó thì bạn chậm lại một chút.
+
+• Đối thủ lao vào: Vượt lên khi vào cua nhưng ra cua chậm. Bình tĩnh là bạn vượt được.
+• Đối thủ kiên nhẫn: Giảm tốc sớm và ra cua nhanh. Bị vượt rồi nó vẫn đuổi theo bạn.
+
+Thắng 4 trong 6 cuộc đua để mở màn tiếp theo.
+
+Bạn biết trước loại đối thủ sẽ gặp, nên có thể tính sẵn cách vượt.
+
+■ XEM ĐƯỜNG CHẠY CỦA BẠN
+Hình kết quả là đường chạy nhìn từ trên. Lá cờ là chỗ bạn thả, mũi tên là hướng cần sửa. Đường màu xanh trên hình kết quả là lần chạy tốt nhất của bạn.
+
+Thời gian tốt nhất được lưu cho từng tổ hợp màn, thời tiết và xe. Đây cũng là game tính giờ để bạn phá kỷ lục của chính mình.
+
+■ LEO SÁU CẤP
+1. Người qua đường: Chạy đến đích
+2. Không phải dân đua phố: Chỉ phanh một lần
+3. Thợ lành nghề: Sau khi tăng tốc, không ra sỏi
+4. Bậc thầy: Bám xe mẫu trong 0.15 giây
+5. Sứ giả: Thắng xe mẫu
+6. Huyền thoại: Gần tốc độ xe mẫu, giữ khoảng cách với nó trong 0.05 giây, 10 lần liên tiếp
+
+Nhanh thôi chưa đủ. Cấp cuối cùng dành cho người lặp lại được cùng một lượt chạy gọn gàng.
+
+■ DÀNH CHO BẠN NẾU THÍCH
+• game đua xe, game ô tô và game lái xe
+• khúc cua gấp và phanh muộn
+• đua tính giờ và phá kỷ lục
+• game ngắn chơi bằng một tay
+• game đua xe offline, không cần mạng
+• xe đua bánh hở
+
+■ CÂU HỎI
+Có chơi offline được không?
+Có. Đường đua, xe và âm thanh đều nằm trong ứng dụng. Chỉ quảng cáo và chia sẻ mới cần mạng.
+
+Có quảng cáo khi đang đua không?
+Không. Khi lái, bạn chỉ thấy đường và xe.
+
+Đây có phải game drift không?
+Không. Game tính bằng thời gian: hãy qua cua thật nhanh mà không bị trượt.
+
+Khúc cua đầu tiên của bạn có lẽ sẽ kết thúc trong sỏi. Lần sau, hãy chờ thêm một chút rồi mới thả tay.

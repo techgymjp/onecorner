@@ -1,0 +1,79 @@
+Satu Tikungan: Balap Mobil 3D
+
+Rem, belok, lepas. Game balap mobil 3D satu jari dengan satu tikungan saja.
+
+Satu Tikungan adalah game balap mobil 3D yang hanya mengambil bagian terbaiknya: tikungan. Tidak ada putaran panjang, tidak ada menu penuh peningkatan. Kamu melaju di jalan lurus, mengerem, berbelok, lalu memilih satu saat yang tepat untuk melepas jari.
+
+Masuk cepat dan memimpin, atau menunggu lalu menyalip di jalan keluar? Satu balapan hanya sekitar 30 detik. Pas untuk istirahat singkat, dimainkan dengan satu tangan dan layar tegak.
+
+■ CUKUP SATU JARI
+• Sentuh layar: Rem. Tarik ke bawah agar lebih kuat
+• Geser ke kiri atau kanan: Berbelok
+• Angkat jari: Gas penuh. Hanya sekali, dan kamu tidak bisa mengerem lagi
+
+Tidak ada tombol gas dan ponsel tidak perlu dimiringkan. Sentuh di mana saja, di situlah rem dan setirmu. Mudah dimulai, tetapi titik pengereman dan kekuatannya terlihat jelas pada waktumu.
+
+Terlalu cepat dilepas, mobil melebar. Terlalu lambat, mobil pelan di lintasan lurus. Kalau masuk terlalu dalam ke kerikil, kamu berhenti di sana.
+
+■ ENAM TIKUNGAN UNTUK DIKUASAI
+1. Tikungan Melebar
+2. Tusuk Konde
+3. Tikungan Cepat
+4. Tikungan S
+5. Tikungan Menurun
+6. Tikungan Menyempit
+
+Setiap babak butuh jalur yang berbeda. Perlambat betul di tikungan tajam, jaga kecepatan di tikungan cepat, dan siapkan posisi mobil sejak awal di tikungan S. Semua sirkuit adalah rekaan dan dibuat dalam 3D.
+
+■ CUACA DAN MOBIL MENGUBAH SEGALANYA
+Cuaca: Siang, Pagi dingin, Hujan, Angin dari belakang, Angin dari depan, Sore
+Mobil: Mobil biasa, Mobil berat, Mobil ringan, Belakang licin
+
+Satu permainan melewati enam cuaca berturut-turut. Mobil dan urutannya acak. Berhenti di kerikil dihitung 40 detik.
+
+Hujan membuat jalan licin, ban dingin lambat mencengkeram, dan angin menggeser titik pengereman. Suara mesin, ban, dan musik mengikuti cara mengemudimu.
+
+■ BALAPAN MELAWAN SATU RIVAL
+Satu mobil lawan mulai sedikit di depanmu. Yang lebih dulu sampai menang. Bersenggolan membuatmu sedikit melambat.
+
+• Lawan nekat: Unggul saat masuk, tetapi lambat saat keluar. Tetap tenang dan kamu bisa menyalip.
+• Lawan sabar: Mengerem lebih awal dan cepat saat keluar. Setelah disalip pun ia mengejarmu.
+
+Menangkan 4 dari 6 balapan untuk membuka babak berikutnya.
+
+Sebelum balapan kamu sudah tahu jenis rivalnya, jadi kamu bisa menyusun rencana menyalip.
+
+■ LIHAT JALUR BALAPMU
+Peta hasil menunjukkan jalurmu dari atas. Bendera adalah tempat kamu melepas, panah adalah arah perbaikannya. Garis biru pada peta hasil adalah laju terbaikmu.
+
+Waktu terbaikmu disimpan untuk setiap gabungan babak, cuaca, dan mobil. Ini juga game adu waktu untuk memecahkan rekor sendiri.
+
+■ NAIKI ENAM TINGKAT
+1. Orang lewat: Sampai di garis akhir
+2. Bukan pembalap jalanan: Mengerem sekali saja
+3. Perajin: Setelah gas, jangan keluar ke kerikil
+4. Ahli: Dekati mobil contoh hingga 0.15 dtk
+5. Utusan: Kalahkan mobil contoh
+6. Legenda: Dekat kecepatan mobil contoh, jaga selisihnya dalam rentang 0.05 dtk, 10 kali berturut-turut
+
+Cepat saja tidak cukup. Tingkat terakhir milik pembalap yang bisa mengulang balapan bersih yang sama.
+
+■ COCOK UNTUKMU JIKA SUKA
+• game balap, game mobil, dan game mengemudi
+• tikungan tajam dan pengereman di saat akhir
+• adu waktu dan memecahkan rekor
+• game singkat untuk satu tangan
+• game mobil offline tanpa internet
+• mobil balap dengan roda terbuka
+
+■ PERTANYAAN
+Bisa dimainkan offline?
+Bisa. Sirkuit, mobil, dan suara sudah ada di dalam aplikasi. Hanya iklan dan fitur bagikan yang butuh koneksi.
+
+Apakah ada iklan saat balapan?
+Tidak. Saat mengemudi, kamu hanya melihat jalan dan mobil.
+
+Apakah ini game drift?
+Bukan. Yang dihitung adalah waktu, jadi beloklah dengan cepat tanpa tergelincir.
+
+Tikungan pertamamu mungkin berakhir di kerikil. Berikutnya, tunggu sedikit lebih lama sebelum melepas.

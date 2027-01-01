@@ -15,9 +15,9 @@ async function draw(file, w, h, box, body, css = '') {
   await page.setContent(`<style>*{margin:0}body{background:transparent}svg{display:block;width:${w}px;height:${h}px;${css}}</style><svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" preserveAspectRatio="xMidYMid slice">${body}</svg>`);
   await page.screenshot({ path: file, omitBackground: true });
 }
-fs.mkdirSync('assets', { recursive: true }); fs.mkdirSync('docs/store', { recursive: true });
+fs.mkdirSync('assets', { recursive: true }); fs.mkdirSync('docs/store/play', { recursive: true });
 await draw('assets/icon-only.png', 1024, 1024, FULL, ground + car); await draw('assets/icon-background.png', 1024, 1024, ADAPT, ground); await draw('assets/icon-foreground.png', 1024, 1024, ADAPT, car);
-await draw('docs/store/icon-512.png', 512, 512, FULL, ground + car);
+await draw('docs/store/play/icon-512.png', 512, 512, FULL, ground + car);
 for (const [d, k] of Object.entries({ ldpi: 0.75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 })) {
   const dir = `${res}/mipmap-${d}`, a = 48 * k, b = 108 * k;
   await draw(`${dir}/ic_launcher.png`, a, a, FULL, ground + car, 'border-radius:18%'); await draw(`${dir}/ic_launcher_round.png`, a, a, FULL, ground + car, 'border-radius:50%');

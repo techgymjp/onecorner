@@ -1,0 +1,79 @@
+One Corner: 3D Racing Game
+
+Brake, turn, let go. A one-finger car racing game about a single perfect corner.
+
+One Corner is a 3D car racing game that cuts out everything except the best part: the corner. No long laps, no menus full of upgrades. You fly down the straight, hit the brakes, turn in, and choose the one moment to let go.
+
+Dive in and take the lead, or wait and pass on the way out? Each race takes about 30 seconds, so it fits a short break, and you can play it with one hand on a portrait screen.
+
+■ ONE-FINGER CONTROLS
+• Touch the screen: Brake. Pull down to brake harder
+• Move left or right: Steer
+• Lift your finger: Full throttle. You can only do this once, and you cannot brake again
+
+There is no gas button and no tilt steering. Touch anywhere and that spot becomes your brake and your wheel. It is easy to start, but braking point, pressure and steering all show up in your lap time.
+
+Release too early and you run wide. Too late and you are slow on the straight. Go deep into the gravel and you stop there.
+
+■ SIX CORNERS TO MASTER
+1. Opening Corner
+2. Hairpin
+3. Fast Corner
+4. S-Bend
+5. Downhill Corner
+6. Tightening Corner
+
+Every stage asks for a different driving line. Slow right down for the hairpin. Keep your speed through the fast corner. Set the car up early in the S-bend. All tracks are fictional and drawn in 3D, with curbs, gravel, grass and forest.
+
+■ WEATHER AND CARS CHANGE EVERYTHING
+Weather: Midday, Cold morning, Rain, Tailwind, Headwind, Evening
+Car: Standard car, Heavy car, Light car, Loose rear
+
+One stage is a drive through all six kinds of weather in a row. The car and the order are random each time. Stopping in the gravel counts as 40 seconds.
+
+Rain makes the road slippery, cold tires take time to grip, and wind moves your braking point. Engine, tire sounds and music follow your driving.
+
+■ RACE ONE RIVAL CAR
+One rival car starts just ahead of you. Reach the finish first to win. Touching it slows you a little.
+
+• Late-braking rival: Pulls ahead into the corner but is slow coming out. Stay calm and you can pass.
+• Patient rival: Slows early and comes out fast. Even after you pass, it chases you.
+
+Win 4 of the 6 races to open the next stage.
+
+You see what kind of rival you face before the race, so you can plan your overtake.
+
+■ SEE YOUR RACING LINE
+The result map shows your line from above. The flag is where you let go, and the arrow shows which way to move it. The blue line on the result map is your own best run.
+
+Your best time is saved for every mix of stage, weather and car, which makes this a deep time attack and time trial game for solo players.
+
+■ CLIMB SIX RANKS
+1. Passer-by: Reach the finish
+2. Not a street racer: Brake only once
+3. Craftsman: After you accelerate, stay off the gravel
+4. Master: Get within 0.15 s of the model car
+5. Messenger: Beat the model car
+6. Legend: Stay near the model’s pace and keep your gap to it within a 0.05 s range, 10 runs in a row
+
+Speed alone will not take you to the top. The last rank goes to drivers who can repeat the same clean run.
+
+■ MADE FOR YOU IF YOU LIKE
+• racing games, car games and driving games
+• hairpins, braking points and clean cornering
+• time attack and beating your own record
+• quick one-hand games in portrait mode
+• offline racing games with no connection needed
+• open-wheel race cars
+
+■ QUESTIONS
+Can I play offline?
+Yes. Tracks, cars and sound are all in the app. Only ads and sharing need a connection.
+
+Are there ads during a race?
+No. While you drive, you see only the road and the cars.
+
+Is it a drifting game?
+No. You score by time, so the goal is a fast, tidy corner without sliding.
+
+Your first corner will probably end in the gravel. Next time, wait a little longer before you let go.

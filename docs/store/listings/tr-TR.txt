@@ -1,0 +1,79 @@
+Tek Viraj: 3D Araba Yarışı
+
+Frene bas, dön, bırak. Tek parmakla oynanan, tek virajlı 3D araba yarışı oyunu.
+
+Tek Viraj, yalnızca en iyi kısmı bırakan bir 3D araba yarışı oyunudur: viraj. Uzun turlar yok, yükseltmelerle dolu menüler yok. Düzlükte hızlanır, frene basar, döner ve bırakacağın tek anı seçersin.
+
+İçeri dalıp öne mi geçeceksin, yoksa bekleyip çıkışta mı sollayacaksın? Her yarış yaklaşık 30 saniye sürer. Kısa molalara uygundur, dikey ekranda tek elle oynanır.
+
+■ TEK PARMAKLA KONTROL
+• Ekrana dokun: Fren. Aşağı çektikçe güçlenir
+• Sağa sola kaydır: Dön
+• Parmağını kaldır: Tam gaz. Yalnızca bir kez, sonra bir daha fren yok
+
+Gaz düğmesi yok, telefonu eğmen de gerekmez. Ekranın herhangi bir yerine dokun: frenin ve direksiyonun orasıdır. Başlamak kolaydır ama fren noktası ve gücü süreni hemen belli eder.
+
+Erken bırakırsan dışarı açılırsın. Geç bırakırsan düzlükte yavaş kalırsın. Çakıla fazla girersen orada durursun.
+
+■ USTALAŞILACAK ALTI VİRAJ
+1. Açılan viraj
+2. Firkete
+3. Hızlı viraj
+4. S viraj
+5. Yokuş aşağı viraj
+6. Daralan viraj
+
+Her etap farklı bir yarış çizgisi ister. Keskin dönüşte iyice yavaşla, hızlı virajda hızını koru, S virajında arabayı erkenden hazırla. Bütün pistler hayal ürünüdür ve 3D olarak hazırlanmıştır.
+
+■ HAVA VE ARABA HER ŞEYİ DEĞİŞTİRİR
+Hava: Gündüz, Soğuk sabah, Yağmur, Arkadan rüzgâr, Karşıdan rüzgâr, Akşam
+Araba: Normal araba, Ağır araba, Hafif araba, Arkası kayan araba
+
+Bir oyunda altı hava durumu art arda sürülür. Araba ve sıra her seferinde rastgeledir. Çakılda durmak 40 saniye sayılır.
+
+Yağmur yolu kayganlaştırır, soğuk lastikler geç tutunur, rüzgâr fren noktanı değiştirir. Motor, lastik sesleri ve müzik sürüşünü takip eder.
+
+■ TEK RAKİBE KARŞI YARIŞ
+Bir rakip araba hemen önünde başlar. Bitişe ilk ulaşan kazanır. Ona değmek seni biraz yavaşlatır.
+
+• Atılgan rakip: Girişte öne geçer ama çıkışta yavaştır. Sakin kalırsan geçersin.
+• Sabırlı rakip: Erken yavaşlar, çıkışta hızlıdır. Geçsen bile peşinden gelir.
+
+Sonraki etabı açmak için 6 yarışın 4 tanesini kazan.
+
+Yarıştan önce rakibinin türünü görürsün, böylece sollamayı planlayabilirsin.
+
+■ YARIŞ ÇİZGİNİ GÖR
+Sonuç haritası çizgini yukarıdan gösterir. Bayrak bıraktığın yer, ok ise düzelteceğin yöndür. Sonuç haritasındaki mavi çizgi en iyi sürüşündür.
+
+En iyi süren her etap, hava ve araba birleşimi için ayrı saklanır. Kendi rekorunu kırmak için zamana karşı da yarışırsın.
+
+■ ALTI RÜTBE
+1. Yoldan geçen: Bitişe ulaş
+2. Sokak yarışçısı değil: Yalnızca bir kez fren yap
+3. Zanaatkâr: Gaza bastıktan sonra çakıla çıkma
+4. Usta: Örnek arabaya 0.15 sn kadar yaklaş
+5. Haberci: Örnek arabayı geç
+6. Efsane: Örneğe yakın hızda, aradaki farkı üst üste 10 kez 0.05 sn içinde tut
+
+Hız tek başına yetmez. Son rütbe, aynı temiz sürüşü tekrar tekrar yapabilenlerindir.
+
+■ BUNLARI SEVİYORSAN SANA GÖRE
+• yarış oyunları, araba oyunları ve sürüş oyunları
+• keskin virajlar ve geç fren
+• zamana karşı yarış ve rekor kırma
+• tek elle oynanan kısa oyunlar
+• internetsiz araba oyunları
+• açık tekerlekli yarış arabaları
+
+■ SORULAR
+İnternetsiz oynanır mı?
+Evet. Pistler, arabalar ve sesler uygulamanın içindedir. Yalnızca reklamlar ve paylaşım bağlantı ister.
+
+Yarış sırasında reklam çıkar mı?
+Hayır. Sürerken yalnızca yolu ve arabaları görürsün.
+
+Bu bir drift oyunu mu?
+Hayır. Önemli olan süredir: virajı kaymadan ve hızlı dönmelisin.
+
+İlk virajın büyük ihtimalle çakılda bitecek. Bir sonrakinde bırakmadan önce biraz daha bekle.
